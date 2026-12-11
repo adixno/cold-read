@@ -6,6 +6,7 @@ import { useForcedEmpty, useIndex, useJson } from '../lib/data';
 import { DEFAULT_FILTERS, facetOptions, filterSpots, parseTimes, sortByImportance, timeProfile, type Filters } from '../lib/filters';
 import { pct } from '../lib/format';
 import { useParamSetter } from '../lib/params';
+import { effectiveMap } from '../lib/maps';
 import { GroupedBars } from '../components/Charts';
 import { BeforeLegend, LegendPopover } from '../components/Legends';
 import { DEFAULT_VIEW, MapView, type View } from '../components/MapView';
@@ -23,7 +24,8 @@ export default function BeforeMatch() {
   const index = useIndex();
   const [params, set] = useParamSetter();
   const oppId = params.get('opp') ?? index.opponents[0].id;
-  const mapId = params.get('map') ?? index.maps[0].id;
+  const oppForMap = index.opponents.find((o) => o.id === oppId) ?? index.opponents[0];
+  const mapId = effectiveMap(index, oppForMap.id, params.get('map'));
   const side = (params.get('side') as Side) ?? 'defence';
   const mode = (params.get('view') as ViewMode) ?? 'both';
   const selectedId = params.get('spot');
@@ -84,7 +86,7 @@ export default function BeforeMatch() {
 
       <div className="controls no-print">
         <OpponentPicker opponents={index.opponents} value={opp.id} onChange={(id) => set({ opp: id, spot: undefined, player: undefined, agent: undefined, ability: undefined })} />
-        <MapPicker maps={index.maps} value={map.id} onChange={(id) => set({ map: id, spot: undefined })} />
+        <MapPicker maps={index.maps} games={opp.gamesOnMap} value={map.id} onChange={(id) => set({ map: id, spot: undefined })} />
         <div className="picker">
           <span className="lbl">Side</span>
           <Segmented<Side> value={side} onChange={(s) => set({ side: s, spot: undefined, player: undefined, agent: undefined, ability: undefined })} label="Side"

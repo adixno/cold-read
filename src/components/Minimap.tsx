@@ -4,7 +4,7 @@ import { MapView } from './MapView';
 import { Card } from './ui';
 
 type Sel = { kind: 'pos' | 'cast' | 'kill' | 'spike'; i: number } | null;
-const END_TEXT = { elimination: 'won by elimination', detonated: 'spike detonated', defused: 'spike defused' } as const;
+const END_TEXT = { elimination: 'won by elimination', detonated: 'spike detonated', defused: 'spike defused', time: 'round time expired' } as const;
 
 export function Minimap({ match, map, round }: { match: MatchFile; map: MapInfo; round: RoundData }) {
   const [sel, setSel] = useState<Sel>(null);

@@ -316,3 +316,8 @@ main > .muted, main > p.muted, .page-header .muted, .header-actions label, .head
 .filterbar select { min-width: 150px; text-align: center; }
 .filterbar .btn { background: linear-gradient(#3b4258, #272c3d); }
 @media (max-width: 800px) { .hero-menu { grid-template-columns: 1fr 1fr; gap: 10px; } .hero { min-height: 520px; } }
+.mapcard:disabled { opacity: .35; cursor: not-allowed; }
+.card > .table { width: calc(100% - 32px); }
+.card > .scrollbox, .card .timeline-wrap { max-width: calc(100% - 32px); }
+
+.schematic.terrain, .thumb svg.terrain { filter: none; }

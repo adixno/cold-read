@@ -5,7 +5,7 @@ import { Modal } from './Modal';
 const SECTIONS: Record<string, { title: string; body: React.ReactNode }> = {
   '/': {
     title: 'About Cold Read',
-    body: <p>Cold Read is for prep and review only, never for use during a match. Every number shows how many rounds it rests on. All data here is fabricated demo data.</p>,
+    body: <p>Cold Read is for prep and review only, never for use during a match. Every number shows how many rounds it rests on. The Demo states menu shows whether you are looking at fabricated demo data or the local GRID data.</p>,
   },
   '/before': {
     title: 'How to read Before match',

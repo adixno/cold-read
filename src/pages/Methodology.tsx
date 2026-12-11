@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
 import type { MethodologyFile } from '../types';
-import { useForcedEmpty, useJson } from '../lib/data';
+import { useForcedEmpty, useIndex, useJson } from '../lib/data';
 import { Bar, Card, Empty, ErrorBox, LabelBadge, Loading, PageHeader } from '../components/ui';
 import { ForestChart } from '../components/Charts';
 
 
 export default function Methodology() {
+  const index = useIndex();
   const { data, error, loading, retry } = useJson<MethodologyFile>('methodology.json');
   const forcedEmpty = useForcedEmpty();
   return (
@@ -52,7 +53,7 @@ export default function Methodology() {
             </ul>
           </Card>
 
-          <Card title="What each label means (demo rules)">
+          <Card title={index.demo ? 'What each label means (demo rules)' : 'What each label means (rule used in this build)'}>
             <ul className="plain">{data.labelRules.map((l) => <li key={l.label}><LabelBadge label={l.label} showCount={false} /> {l.rule}</li>)}</ul>
           </Card>
 

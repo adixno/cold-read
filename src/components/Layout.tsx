@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom';
-import { useIndex } from '../lib/data';
+import { dataMode, setDataMode, useIndex } from '../lib/data';
 import { fmtDate } from '../lib/format';
+import { effectiveMap } from '../lib/maps';
 import { HelpModal } from './Help';
 import { TeamLogo } from './TeamLogo';
 
-const NAV = [
+const NAV_BASE = [
   { to: '/', label: 'Home', end: true },
   { to: '/before', label: 'Before match' },
   { to: '/after', label: 'After match' },
@@ -18,6 +19,7 @@ const CARRY = ['opp', 'map', 'state', 'cost'];
 
 export function Layout() {
   const index = useIndex();
+  const NAV = NAV_BASE.map((n) => (n.to === '/demo' && !index.demo ? { ...n, label: 'Use cases' } : n));
   const { search, pathname } = useLocation();
   const [params, setParams] = useSearchParams();
   const [help, setHelp] = useState(false);
@@ -36,7 +38,7 @@ export function Layout() {
   const onScout = pathname.startsWith('/before') || pathname.startsWith('/report');
   const onAfter = pathname.startsWith('/after');
   const opp = params.get('opp') ?? index.opponents[0].id;
-  const mapId = params.get('map') ?? index.maps[0].id;
+  const mapId = effectiveMap(index, opp, params.get('map') === 'all' && pathname.startsWith('/report') ? 'all' : params.get('map'));
   const matchId = params.get('match') ?? index.matches[0]?.id;
 
   return (
@@ -54,8 +56,9 @@ export function Layout() {
         <div className="topright">
           <button className="btn small-btn" onClick={() => setHelp(true)}><span className="keycap" aria-hidden="true">?</span> Help</button>
           <details className="demo-menu">
-            <summary>Demo states</summary>
+            <summary>{index.demo ? 'Demo states' : 'View states'}</summary>
             <div className="menu">
+              <button onClick={() => setDataMode(index.demo ? 'local' : 'demo')}>{index.demo ? 'Switch to local GRID data' : 'Switch to fabricated demo data'}</button>
               <button onClick={() => patch({ state: undefined })}>Normal</button>
               <button onClick={() => patch({ state: 'loading' })}>Loading</button>
               <button onClick={() => patch({ state: 'error' })}>Error</button>
@@ -67,7 +70,9 @@ export function Layout() {
       </header>
       <div className="main-col">
         <div className="demo-banner no-print" role="note">
-          DEMO DATA: every team, player and number here is fabricated for this prototype (except figures quoted from the project plan, marked as pending verification).
+          {index.demo
+            ? 'DEMO DATA: every team, player and number here is fabricated for this prototype (except figures quoted from the project plan, marked as pending verification).'
+            : `GRID DATA (local only): ${index.source?.scope ?? 'VCT Americas 2025'} · ${index.source?.series ?? ''} series · ${index.source?.rounds?.toLocaleString() ?? ''} rounds. Derived on this machine, not for redistribution. Casts are positions where abilities were used, not where they landed.`}
         </div>
         <header className="topbar no-print">
           <div className="topsel">
@@ -81,7 +86,7 @@ export function Layout() {
                 </label>
                 <label className="inline">Map{' '}
                   <select aria-label="Map (top bar)" value={mapId} onChange={(e) => patch({ map: e.target.value, spot: undefined })}>
-                    {index.maps.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                    {index.maps.filter((m) => (index.opponents.find((o) => o.id === opp)?.gamesOnMap[m.id] ?? 0) > 0).map((m) => <option key={m.id} value={m.id}>{m.name} ({index.opponents.find((o) => o.id === opp)?.gamesOnMap[m.id]})</option>)}
                     {pathname.startsWith('/report') && <option value="all">All maps</option>}
                   </select>
                 </label>
@@ -106,7 +111,7 @@ export function Layout() {
           <span className="inline-logo"><TeamLogo brand={index.homeBrand} size={18} /> {index.homeTeam}</span>
           <span>Prep and review only</span>
           <span>Not for use during a match</span>
-          <span>Demo data · fabricated</span>
+          <span>{index.demo ? 'Demo data · fabricated' : `GRID data · ${dataMode()} only`}</span>
         </footer>
       </div>
       <HelpModal path={pathname} open={help} onClose={() => setHelp(false)} />

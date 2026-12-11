@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import { dataUrl, useIndex } from '../lib/data';
 // Placeholder schematics, one layout per map. Swap for real minimap images by replacing the body with an <image>.
 // Site columns match the mock-data coordinates: 3-site maps at x = .19/.51/.83, 2-site maps at x = .23/.77.
 type Rect = [number, number, number, number, string?];
@@ -41,7 +43,78 @@ const LAYOUTS: Record<string, Layout> = {
   },
 };
 
+type Terrain = Record<string, { n: number; d: number[] }>;
+let terrainPromise: Promise<Terrain> | null = null;
+const terrainImg = new Map<string, string>();
+
+function loadTerrain(): Promise<Terrain> {
+  terrainPromise ??= fetch(dataUrl('terrain.json')).then((r) => (r.ok ? (r.json() as Promise<Terrain>) : {})).catch(() => ({}));
+  return terrainPromise;
+}
+
+/** Turns the position-density grid into a soft teal silhouette (the walkable shape of the map, traced by where players cast abilities). */
+function terrainToImage(t: { n: number; d: number[] }): string {
+  const n = t.n;
+  const blur = t.d.map((_, i) => {
+    const x = i % n, y = Math.floor(i / n);
+    let s = 0, c = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const xx = x + dx, yy = y + dy;
+      if (xx >= 0 && yy >= 0 && xx < n && yy < n) { s += t.d[yy * n + xx]!; c++; }
+    }
+    return s / c;
+  });
+  const cv = document.createElement('canvas');
+  cv.width = n; cv.height = n;
+  const ctx = cv.getContext('2d')!;
+  const img = ctx.createImageData(n, n);
+  blur.forEach((v, i) => {
+    const a = v < 14 ? 0 : Math.min(255, 70 + v * 0.75);
+    img.data.set([120, 225, 210, a], i * 4);
+  });
+  ctx.putImageData(img, 0, 0);
+  return cv.toDataURL();
+}
+
+function GridSchematic({ id, name }: { id?: string; name: string }) {
+  const cols = 'ABCDEFGHIJ';
+  const [src, setSrc] = useState<string | undefined>(id ? terrainImg.get(id) : undefined);
+  useEffect(() => {
+    if (!id || terrainImg.has(id)) { setSrc(id ? terrainImg.get(id) : undefined); return; }
+    let live = true;
+    void loadTerrain().then((t) => {
+      const e = t[id];
+      if (!e) return;
+      const url = terrainToImage(e);
+      terrainImg.set(id, url);
+      if (live) setSrc(url);
+    });
+    return () => { live = false; };
+  }, [id]);
+  return (
+    <svg className="schematic terrain" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+      <rect width="1000" height="1000" fill="#0a3a40" />
+      {src && <image href={src} x="0" y="0" width="1000" height="1000" preserveAspectRatio="none" />}
+      {Array.from({ length: 11 }, (_, i) => (
+        <g key={i}>
+          <line x1={i * 100} y1="0" x2={i * 100} y2="1000" stroke="rgba(255,255,255,.14)" strokeWidth="2" />
+          <line x1="0" y1={i * 100} x2="1000" y2={i * 100} stroke="rgba(255,255,255,.14)" strokeWidth="2" />
+        </g>
+      ))}
+      {Array.from({ length: 10 }, (_, i) => (
+        <g key={`t${i}`}>
+          <text x={i * 100 + 50} y="34" textAnchor="middle" fontSize="28" fill="rgba(255,255,255,.55)">{cols[i]}</text>
+          <text x="16" y={i * 100 + 62} fontSize="28" fill="rgba(255,255,255,.55)">{i + 1}</text>
+        </g>
+      ))}
+      <text x="980" y="985" textAnchor="end" fontSize="24" fill="rgba(255,255,255,.55)">{name} · shape traced from where abilities were cast</text>
+    </svg>
+  );
+}
+
 export function MapSchematic({ id, name, sites }: { id?: string; name: string; sites: string[] }) {
+  const index = useIndex();
+  if (!index.demo) return <GridSchematic id={id} name={name} />;
   const layout = LAYOUTS[id ?? (sites.length === 3 ? 'haven' : 'bind')] ?? LAYOUTS.bind;
   return (
     <svg className="schematic" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">

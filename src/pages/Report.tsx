@@ -3,6 +3,7 @@ import { CATEGORY_LABELS } from '../types';
 import { useForcedEmpty, useIndex, useJson } from '../lib/data';
 import { filterSpots, sortByImportance, DEFAULT_FILTERS } from '../lib/filters';
 import { pct } from '../lib/format';
+import { effectiveMap } from '../lib/maps';
 import { useParamSetter } from '../lib/params';
 import { BeforeLegend } from '../components/Legends';
 import { MapView } from '../components/MapView';
@@ -12,6 +13,7 @@ import { TeamLogo } from '../components/TeamLogo';
 import { Empty, ErrorBox, LabelBadge, Loading, PageHeader } from '../components/ui';
 
 function ReportSheet({ opp, map }: { opp: OpponentInfo; map: MapInfo }) {
+  const index = useIndex();
   const { data, error, loading, retry } = useJson<ScoutingFile>(`scouting/${opp.id}_${map.id}.json`);
   const forcedEmpty = useForcedEmpty();
   if (loading) return <Loading what={`${map.name} brief`} />;
@@ -38,7 +40,7 @@ function ReportSheet({ opp, map }: { opp: OpponentInfo; map: MapInfo }) {
             <p className="muted">{data.gamesOnMap} earlier {data.gamesOnMap === 1 ? 'game' : 'games'} on this map · {data.rounds.defence} defence rounds · {data.rounds.attack} attack rounds</p>
           </div>
         </div>
-        <span className="demo-chip">DEMO DATA</span>
+        <span className="demo-chip">{index.demo ? 'DEMO DATA' : 'GRID DATA · LOCAL ONLY'}</span>
       </header>
 
       {noHabit && (
@@ -95,7 +97,7 @@ function ReportSheet({ opp, map }: { opp: OpponentInfo; map: MapInfo }) {
       </div>
       <h3>Games behind this page</h3>
       <p className="small">{data.games.map((g) => `G${g.g} ${g.result} ${g.score} vs ${g.vs}`).join(' · ')}</p>
-      <p className="muted small report-foot">Cold Read · fabricated demo data · every figure shows its round count · prep and review use only, not for use during a match.</p>
+      <p className="muted small report-foot">Cold Read · {index.demo ? 'fabricated demo data' : 'local GRID data, not for redistribution'} · every figure shows its round count · prep and review use only, not for use during a match.</p>
     </article>
   );
 }
@@ -104,9 +106,9 @@ export default function Report() {
   const index = useIndex();
   const [params, set] = useParamSetter();
   const oppId = params.get('opp') ?? index.opponents[0].id;
-  const mapSel = params.get('map') ?? index.maps[0].id;
   const opp = index.opponents.find((o) => o.id === oppId) ?? index.opponents[0];
-  const maps = mapSel === 'all' ? index.maps : index.maps.filter((m) => m.id === mapSel);
+  const mapSel = effectiveMap(index, opp.id, params.get('map'));
+  const maps = mapSel === 'all' ? index.maps.filter((m) => (opp.gamesOnMap[m.id] ?? 0) > 0) : index.maps.filter((m) => m.id === mapSel);
   return (
     <>
       <PageHeader
@@ -116,7 +118,7 @@ export default function Report() {
       />
       <div className="controls no-print">
         <OpponentPicker opponents={index.opponents} value={opp.id} onChange={(id) => set({ opp: id })} />
-        <MapPicker maps={index.maps} value={mapSel} onChange={(id) => set({ map: id })} allowAll />
+        <MapPicker maps={index.maps} games={opp.gamesOnMap} value={mapSel} onChange={(id) => set({ map: id })} allowAll />
       </div>
       {(maps.length ? maps : index.maps.slice(0, 1)).map((m) => <ReportSheet key={`${opp.id}-${m.id}`} opp={opp} map={m} />)}
     </>

@@ -14,7 +14,9 @@ export default function TrackRecord() {
   return (
     <>
       <PageHeader title="Track record" sub="What Cold Read said before past matches, next to what happened. Misses included." />
-      <p className="notice">Placeholder demo numbers. They show how this page will look once real backtests are supplied.</p>
+      <p className="notice">{index.demo
+        ? 'Placeholder demo numbers. They show how this page will look once real backtests are supplied.'
+        : 'Computed from the local GRID data: for each Cloud9 game, the opponent\u2019s habits were rebuilt from earlier games only, then compared with what they did in that game.'}</p>
       {loading && <Loading what="track record" />}
       {error && <ErrorBox message={error} onRetry={retry} />}
       {data && forcedEmpty && <Empty title="No track record yet" />}

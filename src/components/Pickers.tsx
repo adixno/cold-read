@@ -25,15 +25,16 @@ export function OpponentPicker({ opponents, value, onChange }: { opponents: Oppo
   );
 }
 
-export function MapPicker({ maps, value, onChange, allowAll }: { maps: MapInfo[]; value: string; onChange: (id: string) => void; allowAll?: boolean }) {
+export function MapPicker({ maps, value, onChange, allowAll, games }: { maps: MapInfo[]; value: string; onChange: (id: string) => void; allowAll?: boolean; games?: Record<string, number> }) {
   return (
     <div className="picker">
       <span className="lbl" id="map-lbl">Map</span>
       <div className="mapcards" role="group" aria-labelledby="map-lbl">
         {maps.map((m) => (
-          <button key={m.id} className={m.id === value ? 'mapcard active' : 'mapcard'} aria-pressed={m.id === value} onClick={() => onChange(m.id)}>
+          <button key={m.id} className={m.id === value ? 'mapcard active' : 'mapcard'} aria-pressed={m.id === value} disabled={games ? !(games[m.id] > 0) : false} onClick={() => onChange(m.id)}
+            title={games ? `${games[m.id] ?? 0} earlier ${games[m.id] === 1 ? 'game' : 'games'} on ${m.name}` : undefined}>
             <span className="thumb"><MapSchematic id={m.id} name={m.name} sites={m.sites} /></span>
-            <span>{m.name}</span>
+            <span>{m.name}{games && <span className="muted small"> · {games[m.id] ?? 0}</span>}</span>
           </button>
         ))}
         {allowAll && (

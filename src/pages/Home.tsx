@@ -43,16 +43,16 @@ export default function Home() {
         <p className="muted small">Labels always come with the number of rounds behind them.</p>
       </Card>
 
-      <Card title="Demo teams">
+      <Card title={index.demo ? 'Demo teams' : 'Teams in this data set'}>
         <ul className="teamlist">
           <li><TeamLogo brand={index.homeBrand} size={30} /> {index.homeTeam} <span className="muted small">(your team)</span></li>
           {index.opponents.map((o) => <li key={o.id}><TeamLogo brand={o} size={30} /> {o.name}</li>)}
         </ul>
-        <p className="muted small">Fabricated teams and crests. {index.opponents.length} opponents · {index.maps.length} maps · {index.matches.length} demo matches.</p>
+        <p className="muted small">{index.demo ? 'Fabricated teams and crests.' : 'Team crests are generated placeholders from team initials, not official logos.'} {index.opponents.length} opponents · {index.maps.length} maps · {index.matches.length} {index.demo ? 'demo ' : ''}matches.</p>
       </Card>
 
       <div className="linkrow">
-        <Link className="btn primary" to="/demo">Demo guide: every use case</Link>
+        <Link className="btn primary" to="/demo">{index.demo ? 'Demo guide: every use case' : 'Every use case, one click away'}</Link>
         <Link to="/report">Scouting report (printable)</Link>
         <Link to="/methodology">Methodology</Link>
         <Link to="/track-record">Track record</Link>

@@ -56,7 +56,9 @@ export interface CostTestFeature {
 }
 
 export interface Index {
-  demo: true;
+  /** true = fabricated demo data; false = derived locally from the hackathon GRID data (never committed). */
+  demo: boolean;
+  source?: { kind: 'local-grid'; scope: string; series: number; games: number; rounds: number; casts: number; note: string };
   homeTeam: string;
   homeBrand: TeamBrand;
   opponents: OpponentInfo[];
@@ -181,7 +183,7 @@ export interface Spike {
   outcome: 'detonated' | 'defused';
 }
 
-export type EndReason = 'elimination' | 'detonated' | 'defused';
+export type EndReason = 'elimination' | 'detonated' | 'defused' | 'time';
 
 export interface RoundData {
   n: number;

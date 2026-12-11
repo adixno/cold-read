@@ -20,7 +20,8 @@ export function OperatorPanel({ operator, map, maps }: { operator: Operator; map
     }))
     .sort((x, y) => y.share - x.share);
 
-  const metrics = (p: typeof a) => [
+  const canCompare = operator.players.length >= 2 && !!a && !!b;
+  const metrics = (p: NonNullable<typeof a>) => [
     { label: 'All maps', v: p.share },
     { label: 'Attack', v: p.attackShare },
     { label: 'Defence', v: p.defenceShare },
@@ -49,6 +50,9 @@ export function OperatorPanel({ operator, map, maps }: { operator: Operator; map
         </tbody>
       </table>
 
+      {operator.players.length === 0 && <p className="muted">No Operator rounds recorded for this team in the data (0 of {operator.totalRounds} rounds).</p>}
+      {operator.players.length === 1 && <p className="muted small">Only one player held the Operator, so there is nobody to compare with.</p>}
+      {canCompare && a && b && <>
       <h3>Compare two players</h3>
       <div className="filters no-print">
         <label>Player A<select value={a.name} onChange={(e) => setA(e.target.value)}>{operator.players.map((p) => <option key={p.name} value={p.name}>{p.name} ({p.agent})</option>)}</select></label>
@@ -58,9 +62,10 @@ export function OperatorPanel({ operator, map, maps }: { operator: Operator; map
         title="Share of rounds on the Operator"
         orientation="vertical"
         max={0.7}
-        rows={metrics(a).map((m, i) => ({ label: m.label, values: [m.v, metrics(b)[i].v] }))}
+        rows={metrics(a).map((m, i) => ({ label: m.label, values: [m.v, metrics(b)[i]!.v] }))}
         series={[{ name: `${a.name} (${a.agent})`, color: '#0f6b66' }, { name: `${b.name} (${b.agent})`, color: '#d9772b' }]}
       />
+      </>}
 
       <details className="no-print-open">
         <summary>Per-map breakdown (share and rounds)</summary>
