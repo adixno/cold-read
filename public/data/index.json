@@ -1,0 +1,127 @@
+{
+ "demo": true,
+ "homeTeam": "Demo Home Team",
+ "homeBrand": {
+  "tag": "DHT",
+  "color": "#0f6b66",
+  "shape": "circle"
+ },
+ "opponents": [
+  {
+   "id": "alpha",
+   "name": "Demo Team Alpha",
+   "tag": "DTA",
+   "color": "#c0392b",
+   "shape": "shield",
+   "gamesOnMap": {
+    "haven": 14,
+    "bind": 2,
+    "ascent": 1
+   }
+  },
+  {
+   "id": "bravo",
+   "name": "Demo Team Bravo",
+   "tag": "DTB",
+   "color": "#2a6fdb",
+   "shape": "hex",
+   "gamesOnMap": {
+    "haven": 9,
+    "bind": 4,
+    "ascent": 2
+   }
+  },
+  {
+   "id": "charlie",
+   "name": "Demo Team Charlie",
+   "tag": "DTC",
+   "color": "#5b7f1a",
+   "shape": "diamond",
+   "gamesOnMap": {
+    "haven": 11,
+    "bind": 1,
+    "ascent": 3
+   }
+  }
+ ],
+ "maps": [
+  {
+   "id": "haven",
+   "name": "Haven",
+   "sites": [
+    "A",
+    "B",
+    "C"
+   ]
+  },
+  {
+   "id": "bind",
+   "name": "Bind",
+   "sites": [
+    "A",
+    "B"
+   ]
+  },
+  {
+   "id": "ascent",
+   "name": "Ascent",
+   "sites": [
+    "A",
+    "B"
+   ]
+  }
+ ],
+ "matches": [
+  {
+   "id": "demo-m1",
+   "opponentId": "alpha",
+   "mapId": "haven",
+   "date": "2026-11-14",
+   "scoreHome": 13,
+   "scoreAway": 11,
+   "note": "Win with three flagged players (utility and position) across both halves."
+  },
+  {
+   "id": "demo-m2",
+   "opponentId": "bravo",
+   "mapId": "bind",
+   "date": "2026-11-21",
+   "scoreHome": 13,
+   "scoreAway": 9,
+   "note": "Clean win: nothing flagged (empty readability summary), 22 rounds."
+  },
+  {
+   "id": "demo-m3",
+   "opponentId": "charlie",
+   "mapId": "ascent",
+   "date": "2026-11-28",
+   "scoreHome": 14,
+   "scoreAway": 12,
+   "note": "Overtime win (26 rounds) with flags in both halves."
+  },
+  {
+   "id": "demo-m4",
+   "opponentId": "bravo",
+   "mapId": "haven",
+   "date": "2026-12-02",
+   "scoreHome": 9,
+   "scoreAway": 13,
+   "note": "Loss with six flagged patterns: the \"most readable\" case."
+  },
+  {
+   "id": "demo-m5",
+   "opponentId": "alpha",
+   "mapId": "ascent",
+   "date": "2026-12-06",
+   "scoreHome": 13,
+   "scoreAway": 2,
+   "note": "Short win (15 rounds): partial second half, one flagged player."
+  }
+ ],
+ "features": {
+  "costTest": {
+   "enabled": false,
+   "note": "The pre-registered cost test has not passed (or has not been run), so this view stays descriptive."
+  }
+ }
+}

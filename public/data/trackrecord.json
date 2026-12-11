@@ -1,0 +1,358 @@
+{
+ "howTested": "For each past match we used only data from before it to produce the findings, then compared the predicted share of rounds with what the team actually did. Misses are shown. All numbers on this page are placeholder demo data.",
+ "hitRule": "A finding counts as a hit when the actual share of rounds fell within 10 percentage points of the predicted share.",
+ "matches": [
+  {
+   "id": "tr-1",
+   "opponent": "Demo Team Alpha",
+   "mapId": "haven",
+   "date": "2026-08-03",
+   "findings": [
+    {
+     "text": "C lane (sentinel)",
+     "side": "defence",
+     "label": "habit",
+     "predictedShare": 0.31,
+     "actualShare": 0.33,
+     "rounds": 51,
+     "hit": true
+    },
+    {
+     "text": "B entry (sentinel)",
+     "side": "attack",
+     "label": "standard",
+     "predictedShare": 0.2,
+     "actualShare": 0.23,
+     "rounds": 62,
+     "hit": true
+    },
+    {
+     "text": "A corner (sentinel)",
+     "side": "defence",
+     "label": "too_few",
+     "predictedShare": 0.25,
+     "actualShare": 0.19,
+     "rounds": 6,
+     "hit": true
+    },
+    {
+     "text": "A back (sentinel)",
+     "side": "attack",
+     "label": "habit",
+     "predictedShare": 0.29,
+     "actualShare": 0.25,
+     "rounds": 33,
+     "hit": true
+    }
+   ]
+  },
+  {
+   "id": "tr-2",
+   "opponent": "Demo Team Bravo",
+   "mapId": "bind",
+   "date": "2026-08-06",
+   "findings": [
+    {
+     "text": "A back (sentinel)",
+     "side": "defence",
+     "label": "standard",
+     "predictedShare": 0.29,
+     "actualShare": 0.42,
+     "rounds": 26,
+     "hit": false
+    },
+    {
+     "text": "B lane recon",
+     "side": "attack",
+     "label": "too_few",
+     "predictedShare": 0.25,
+     "actualShare": 0.52,
+     "rounds": 7,
+     "hit": false
+    },
+    {
+     "text": "C entry smoke",
+     "side": "defence",
+     "label": "habit",
+     "predictedShare": 0.25,
+     "actualShare": 0.24,
+     "rounds": 31,
+     "hit": true
+    },
+    {
+     "text": "A entry flash",
+     "side": "attack",
+     "label": "habit",
+     "predictedShare": 0.38,
+     "actualShare": 0.11,
+     "rounds": 18,
+     "hit": false
+    }
+   ]
+  },
+  {
+   "id": "tr-3",
+   "opponent": "Demo Team Charlie",
+   "mapId": "ascent",
+   "date": "2026-08-09",
+   "findings": [
+    {
+     "text": "A entry flash",
+     "side": "defence",
+     "label": "too_few",
+     "predictedShare": 0.16,
+     "actualShare": 0.2,
+     "rounds": 7,
+     "hit": true
+    },
+    {
+     "text": "B site molly",
+     "side": "attack",
+     "label": "habit",
+     "predictedShare": 0.29,
+     "actualShare": 0.51,
+     "rounds": 35,
+     "hit": false
+    },
+    {
+     "text": "C lane (sentinel)",
+     "side": "defence",
+     "label": "habit",
+     "predictedShare": 0.16,
+     "actualShare": 0,
+     "rounds": 63,
+     "hit": false
+    },
+    {
+     "text": "B entry (sentinel)",
+     "side": "attack",
+     "label": "standard",
+     "predictedShare": 0.25,
+     "actualShare": 0.2,
+     "rounds": 72,
+     "hit": true
+    }
+   ]
+  },
+  {
+   "id": "tr-4",
+   "opponent": "Demo Team Delta",
+   "mapId": "haven",
+   "date": "2026-09-12",
+   "findings": [
+    {
+     "text": "B entry (sentinel)",
+     "side": "defence",
+     "label": "habit",
+     "predictedShare": 0.36,
+     "actualShare": 0.58,
+     "rounds": 41,
+     "hit": false
+    },
+    {
+     "text": "A corner (sentinel)",
+     "side": "attack",
+     "label": "habit",
+     "predictedShare": 0.33,
+     "actualShare": 0.55,
+     "rounds": 54,
+     "hit": false
+    },
+    {
+     "text": "A back (sentinel)",
+     "side": "defence",
+     "label": "standard",
+     "predictedShare": 0.49,
+     "actualShare": 0.42,
+     "rounds": 24,
+     "hit": true
+    },
+    {
+     "text": "B lane recon",
+     "side": "attack",
+     "label": "too_few",
+     "predictedShare": 0.18,
+     "actualShare": 0.34,
+     "rounds": 4,
+     "hit": false
+    }
+   ]
+  },
+  {
+   "id": "tr-5",
+   "opponent": "Demo Team Echo",
+   "mapId": "bind",
+   "date": "2026-09-15",
+   "findings": [
+    {
+     "text": "B lane recon",
+     "side": "defence",
+     "label": "habit",
+     "predictedShare": 0.32,
+     "actualShare": 0.29,
+     "rounds": 70,
+     "hit": true
+    },
+    {
+     "text": "C entry smoke",
+     "side": "attack",
+     "label": "standard",
+     "predictedShare": 0.46,
+     "actualShare": 0.53,
+     "rounds": 51,
+     "hit": true
+    },
+    {
+     "text": "A entry flash",
+     "side": "defence",
+     "label": "too_few",
+     "predictedShare": 0.46,
+     "actualShare": 0.47,
+     "rounds": 6,
+     "hit": true
+    },
+    {
+     "text": "B site molly",
+     "side": "attack",
+     "label": "habit",
+     "predictedShare": 0.16,
+     "actualShare": 0.43,
+     "rounds": 61,
+     "hit": false
+    }
+   ]
+  },
+  {
+   "id": "tr-6",
+   "opponent": "Demo Team Foxtrot",
+   "mapId": "ascent",
+   "date": "2026-09-18",
+   "findings": [
+    {
+     "text": "B site molly",
+     "side": "defence",
+     "label": "standard",
+     "predictedShare": 0.16,
+     "actualShare": 0.36,
+     "rounds": 41,
+     "hit": false
+    },
+    {
+     "text": "C lane (sentinel)",
+     "side": "attack",
+     "label": "too_few",
+     "predictedShare": 0.15,
+     "actualShare": 0.2,
+     "rounds": 8,
+     "hit": true
+    },
+    {
+     "text": "B entry (sentinel)",
+     "side": "defence",
+     "label": "habit",
+     "predictedShare": 0.34,
+     "actualShare": 0.28,
+     "rounds": 43,
+     "hit": true
+    },
+    {
+     "text": "A corner (sentinel)",
+     "side": "attack",
+     "label": "habit",
+     "predictedShare": 0.5,
+     "actualShare": 0.32,
+     "rounds": 56,
+     "hit": false
+    }
+   ]
+  },
+  {
+   "id": "tr-7",
+   "opponent": "Demo Team Golf",
+   "mapId": "haven",
+   "date": "2026-10-21",
+   "findings": [
+    {
+     "text": "A corner (sentinel)",
+     "side": "defence",
+     "label": "too_few",
+     "predictedShare": 0.45,
+     "actualShare": 0.46,
+     "rounds": 8,
+     "hit": true
+    },
+    {
+     "text": "A back (sentinel)",
+     "side": "attack",
+     "label": "habit",
+     "predictedShare": 0.17,
+     "actualShare": 0.12,
+     "rounds": 51,
+     "hit": true
+    },
+    {
+     "text": "B lane recon",
+     "side": "defence",
+     "label": "habit",
+     "predictedShare": 0.36,
+     "actualShare": 0.32,
+     "rounds": 33,
+     "hit": true
+    },
+    {
+     "text": "C entry smoke",
+     "side": "attack",
+     "label": "standard",
+     "predictedShare": 0.21,
+     "actualShare": 0.07,
+     "rounds": 37,
+     "hit": false
+    }
+   ]
+  },
+  {
+   "id": "tr-8",
+   "opponent": "Demo Team Hotel",
+   "mapId": "bind",
+   "date": "2026-10-24",
+   "findings": [
+    {
+     "text": "C entry smoke",
+     "side": "defence",
+     "label": "habit",
+     "predictedShare": 0.28,
+     "actualShare": 0.51,
+     "rounds": 58,
+     "hit": false
+    },
+    {
+     "text": "A entry flash",
+     "side": "attack",
+     "label": "habit",
+     "predictedShare": 0.28,
+     "actualShare": 0.28,
+     "rounds": 27,
+     "hit": true
+    },
+    {
+     "text": "B site molly",
+     "side": "defence",
+     "label": "standard",
+     "predictedShare": 0.17,
+     "actualShare": 0.23,
+     "rounds": 22,
+     "hit": true
+    },
+    {
+     "text": "C lane (sentinel)",
+     "side": "attack",
+     "label": "too_few",
+     "predictedShare": 0.44,
+     "actualShare": 0.28,
+     "rounds": 4,
+     "hit": false
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+node_modules
+dist
+playwright-report
+test-results
+
+# Licence: never commit GRID match data or anything built from it
+*.zst
+*.jsonl
+*.jsonl.gz
+*.parquet
+*.sqlite
+*.duckdb
+*.duckdb.wal
+stl-hackathon-2026-grid-starter/

@@ -1,0 +1,81 @@
+import { useState } from 'react';
+import type { MapInfo, Operator } from '../types';
+import { pct } from '../lib/format';
+import { GroupedBars } from './Charts';
+import { Bar, Card, InfoTip, Segmented } from './ui';
+
+export function OperatorPanel({ operator, map, maps }: { operator: Operator; map: MapInfo; maps: MapInfo[] }) {
+  const [scope, setScope] = useState<'map' | 'all'>('map');
+  const sorted = [...operator.players].sort((a, b) => b.share - a.share);
+  const [aName, setA] = useState(sorted[0]?.name ?? '');
+  const [bName, setB] = useState(sorted[1]?.name ?? '');
+  const a = operator.players.find((p) => p.name === aName) ?? sorted[0];
+  const b = operator.players.find((p) => p.name === bName) ?? sorted[1];
+
+  const rows = operator.players
+    .map((p) => ({
+      name: p.name, agent: p.agent,
+      share: scope === 'map' ? p.byMap[map.id]?.share ?? 0 : p.share,
+      rounds: scope === 'map' ? p.byMap[map.id]?.rounds ?? 0 : p.rounds,
+    }))
+    .sort((x, y) => y.share - x.share);
+
+  const metrics = (p: typeof a) => [
+    { label: 'All maps', v: p.share },
+    { label: 'Attack', v: p.attackShare },
+    { label: 'Defence', v: p.defenceShare },
+    ...maps.map((m) => ({ label: m.name, v: p.byMap[m.id]?.share ?? 0 })),
+  ];
+
+  return (
+    <Card
+      title={<>Operator <InfoTip text="Who held the Operator after the buy phase and in what share of rounds. It describes; it does not predict where the Operator will hold." /></>}
+      aside={<div className="no-print"><Segmented value={scope} onChange={setScope} label="Operator scope" options={[{ id: 'map', label: map.name }, { id: 'all', label: 'All maps' }]} /></div>}
+    >
+      <p className="muted small">
+        Team buys an Operator in {pct(operator.teamRate.attack)} of attack rounds and {pct(operator.teamRate.defence)} of defence rounds
+        ({operator.totalRounds} rounds, all maps). Descriptive only: no angle or position claims.
+      </p>
+      <table className="table">
+        <thead><tr><th>Player</th><th>Agent</th><th>Share of rounds</th><th className="num">Rounds on Op</th></tr></thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.name}>
+              <td>{r.name}</td><td>{r.agent}</td>
+              <td className="barcell"><Bar value={r.share} max={0.6} label={`${r.name}: ${pct(r.share)}`} /><span>{pct(r.share)}</span></td>
+              <td className="num">{r.rounds}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h3>Compare two players</h3>
+      <div className="filters no-print">
+        <label>Player A<select value={a.name} onChange={(e) => setA(e.target.value)}>{operator.players.map((p) => <option key={p.name} value={p.name}>{p.name} ({p.agent})</option>)}</select></label>
+        <label>Player B<select value={b.name} onChange={(e) => setB(e.target.value)}>{operator.players.map((p) => <option key={p.name} value={p.name}>{p.name} ({p.agent})</option>)}</select></label>
+      </div>
+      <GroupedBars
+        title="Share of rounds on the Operator"
+        orientation="vertical"
+        max={0.7}
+        rows={metrics(a).map((m, i) => ({ label: m.label, values: [m.v, metrics(b)[i].v] }))}
+        series={[{ name: `${a.name} (${a.agent})`, color: '#0f6b66' }, { name: `${b.name} (${b.agent})`, color: '#d9772b' }]}
+      />
+
+      <details className="no-print-open">
+        <summary>Per-map breakdown (share and rounds)</summary>
+        <table className="table">
+          <thead><tr><th>Player</th>{maps.map((m) => <th key={m.id} className="num">{m.name}</th>)}</tr></thead>
+          <tbody>
+            {operator.players.map((p) => (
+              <tr key={p.name}>
+                <td>{p.name}</td>
+                {maps.map((m) => <td key={m.id} className="num">{pct(p.byMap[m.id]?.share ?? 0)} <span className="muted">({p.byMap[m.id]?.rounds ?? 0} rds)</span></td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </Card>
+  );
+}
