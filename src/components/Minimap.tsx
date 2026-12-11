@@ -35,7 +35,7 @@ export function Minimap({ match, map, round }: { match: MatchFile; map: MapInfo;
     }
     if (sel.kind === 'kill') {
       const k = round.kills[sel.i];
-      return `${nm(k.killer)} killed ${nm(k.victim)} with ${k.weapon} at ${k.t.toFixed(1)} s. Marker shows the victim's position.`;
+      return `${nm(k.killer)} killed ${nm(k.victim)} with ${k.weapon} at ${k.t.toFixed(1)} s. The ✕ is the victim; the dashed line runs from where the killer stood.`;
     }
     const s = round.spike!;
     return `${nm(s.by)} planted on site ${s.site} at ${s.t.toFixed(1)} s. ${s.outcome === 'detonated' ? 'The spike detonated.' : 'The spike was defused.'}`;
@@ -47,6 +47,9 @@ export function Minimap({ match, map, round }: { match: MatchFile; map: MapInfo;
 
   return (
     <Card
+      id="round-minimap"
+      tabIndex={-1}
+      aria-label={`Round ${round.n} minimap`}
       title={`Round ${round.n} minimap`}
       aside={<span className="muted small">{half} · {sidePill} · {round.winner === 'home' ? 'won ✓' : 'lost ✗'} · {END_TEXT[round.endReason]}</span>}
     >
@@ -113,6 +116,16 @@ export function Minimap({ match, map, round }: { match: MatchFile; map: MapInfo;
                   </g>
                 );
               })}
+              {show.kill && round.kills.map((k, i) => k.kx === undefined || k.ky === undefined ? null : (
+                <line
+                  key={`kl${i}`}
+                  x1={k.kx * 1000} y1={k.ky * 1000} x2={k.x * 1000} y2={k.y * 1000}
+                  className={`kill-line ${sel?.kind === 'kill' && sel.i === i ? 'sel' : ''}`}
+                  strokeWidth={(sel?.kind === 'kill' && sel.i === i ? 4 : 2) / z}
+                  strokeDasharray={`${8 / z} ${5 / z}`}
+                  aria-hidden="true"
+                />
+              ))}
               {show.kill && round.kills.map((k, i) => {
                 const s = 13 / z;
                 return (
@@ -152,7 +165,7 @@ export function Minimap({ match, map, round }: { match: MatchFile; map: MapInfo;
         <li><strong>●</strong> letter = player initial; faded = dead by 20 s</li>
         <li><span className="ring-op" /> gold ring = held the Operator</li>
         <li>■ ability cast point (cast from, not landing)</li>
-        <li>✕ kill (victim position)</li>
+        <li>✕ kill (victim position); dashed line from the killer</li>
         <li>◆ P = spike plant</li>
       </ul>
       <ul className="legend small">

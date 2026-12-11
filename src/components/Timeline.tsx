@@ -34,7 +34,13 @@ export function Timeline({ match, round, onSelect, half, onPlayer }: Props) {
     else if (e.key === 'ArrowUp') nrow = Math.max(0, row - 1);
     else if (e.key === 'Home') ni = 0;
     else if (e.key === 'End') ni = rounds.length - 1;
-    else return;
+    else if (e.key === 'Enter') {
+      // open the round: select it, then move focus to its minimap
+      e.preventDefault();
+      onSelect(n);
+      requestAnimationFrame(() => document.getElementById('round-minimap')?.focus());
+      return;
+    } else return;
     e.preventDefault();
     setFocusRow(nrow);
     onSelect(rounds[ni].n);
@@ -47,7 +53,7 @@ export function Timeline({ match, round, onSelect, half, onPlayer }: Props) {
         ref={grid}
         className="timeline"
         role="grid"
-        aria-label="Round timeline. Arrow keys move between rounds and players."
+        aria-label="Round timeline. Arrow keys move between rounds and players; Enter opens the round's minimap."
         style={{ gridTemplateColumns: `130px repeat(${rounds.length}, minmax(30px, 1fr))` }}
         onKeyDown={onKeyDown}
       >
@@ -106,6 +112,7 @@ export function Timeline({ match, round, onSelect, half, onPlayer }: Props) {
         <li>A / D = attack / defence · ✓ ✗ = round won / lost</li>
         <li>Gap in the grid = half-time, and again before overtime</li>
         <li>Blue outline = selected round (shown in the minimap)</li>
+        <li>Keyboard: arrow keys move, Enter jumps to the round's minimap</li>
       </ul>
     </div>
   );

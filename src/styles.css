@@ -177,6 +177,8 @@ label.inline { font-size: 0.88rem; }
 .mk-cast.mk-away rect { stroke: var(--away); }
 .mk-cast.sel rect { fill: #ffe38a; }
 .mk-kill { cursor: pointer; outline: none; }
+.kill-line { stroke: #111; opacity: .55; pointer-events: none; }
+.kill-line.sel { stroke: var(--habit); opacity: 1; }
 .mk-kill path { stroke: #111; stroke-linecap: round; }
 .mk-kill.sel path { stroke: var(--habit); }
 .mk:focus-visible, .mk-cast:focus-visible, .mk-kill:focus-visible, .spot:focus-visible { outline: none; filter: drop-shadow(0 0 4px #1a73e8); }

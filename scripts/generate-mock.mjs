@@ -412,7 +412,7 @@ function buildMatch(cfg) {
       victims.splice(vi, 1);
       const isOp = killer === operator.home || killer === operator.away;
       kills.push({
-        killer, victim, x: jit(posOf[victim].x, 0.03), y: jit(posOf[victim].y, 0.03), t: r2(t),
+        killer, victim, x: jit(posOf[victim].x, 0.03), y: jit(posOf[victim].y, 0.03), kx: posOf[killer].x, ky: posOf[killer].y, t: r2(t),
         weapon: isOp && rnd() < 0.7 ? 'Operator' : WEAPONS[Math.floor(rnd() * WEAPONS.length)],
       });
       t += 5 + rnd() * 12;

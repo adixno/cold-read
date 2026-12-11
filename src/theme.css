@@ -197,6 +197,7 @@ label.inline, .filters label { font-weight: 700; }
 .mk-home circle, .swatch.home { fill: #4aa3ff; background: #4aa3ff; }
 .mk-cast.sel rect { fill: #ffd36b; }
 .mk-kill path { stroke: #ffd36b; }
+.kill-line { stroke: #ffd36b; }
 .zoomctl .btn-icon { background: linear-gradient(#273044, #161b27); }
 .heatbar { border-color: #5c503f; }
 

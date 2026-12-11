@@ -32,9 +32,9 @@ export function PageHeader({ title, sub, actions }: { title: string; sub?: React
   );
 }
 
-export function Card({ title, children, aside, className = '' }: { title?: ReactNode; children: ReactNode; aside?: ReactNode; className?: string }) {
+export function Card({ title, children, aside, className = '', ...rest }: { title?: ReactNode; children: ReactNode; aside?: ReactNode; className?: string } & Omit<React.HTMLAttributes<HTMLElement>, 'title'>) {
   return (
-    <section className={`card ${className}`}>
+    <section className={`card ${className}`} {...rest}>
       {(title || aside) && (
         <div className="card-head">
           {title && <h2>{title}</h2>}

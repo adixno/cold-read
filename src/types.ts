@@ -170,6 +170,8 @@ export interface RoundKill {
   victim: string;
   x: number; // victim position
   y: number;
+  kx?: number; // killer position, for the kill line (optional: older files have none)
+  ky?: number;
   t: number;
   weapon: string;
 }
