@@ -112,8 +112,9 @@ function GridSchematic({ id, name }: { id?: string; name: string }) {
   );
 }
 
-export function MapSchematic({ id, name, sites }: { id?: string; name: string; sites: string[] }) {
+export function MapSchematic({ id, name, sites, image }: { id?: string; name: string; sites: string[]; image?: string }) {
   const index = useIndex();
+  if (image) return <img className="minimap-img" src={image} alt="" draggable={false} />;
   if (!index.demo) return <GridSchematic id={id} name={name} />;
   const layout = LAYOUTS[id ?? (sites.length === 3 ? 'haven' : 'bind')] ?? LAYOUTS.bind;
   return (

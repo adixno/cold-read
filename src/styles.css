@@ -80,7 +80,7 @@ label.inline { font-size: 0.88rem; }
 .mapcard { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 96px; padding: 6px; border: 2px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; font: inherit; font-size: 0.82rem; }
 .mapcard.active { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
 .thumb { width: 72px; height: 72px; display: block; overflow: hidden; border-radius: 4px; }
-.thumb svg { width: 100%; height: 100%; display: block; }
+.thumb svg, .thumb img { width: 100%; height: 100%; display: block; }
 .thumb.all { display: grid; place-items: center; background: #e6eaee; font-weight: 700; color: var(--muted); }
 .segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; background: #fff; }
 .seg { font: inherit; font-size: 0.85rem; padding: 6px 12px; border: 0; background: #fff; cursor: pointer; border-right: 1px solid var(--line); }
@@ -154,6 +154,7 @@ label.inline { font-size: 0.88rem; }
 .maplayer { position: absolute; inset: 0; transform-origin: 0 0; }
 .maplayer > svg, .maplayer > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .schematic { pointer-events: none; }
+.maplayer > .minimap-img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; user-select: none; }
 .heat { pointer-events: none; }
 .overlay { overflow: visible; }
 .zoomctl { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; }

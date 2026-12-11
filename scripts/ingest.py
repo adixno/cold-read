@@ -65,7 +65,34 @@ for c, ids in {
 CAT_NAME = {'sentinel': 'Sentinel', 'recon': 'Recon', 'smoke': 'Smoke', 'mollie': 'Molly', 'flash': 'Flash'}
 SITES_PER_MAP = {'haven': 3, 'lotus': 3}
 
-def cell(x, y):
+# Official minimaps from valorant-api.com (public; cached in OUT/cache): image, game-to-image transform, callouts.
+VAPI = {}
+def load_vapi():
+    f = CACHE / 'vapi_maps.json'
+    if not f.exists():
+        import urllib.request
+        req = urllib.request.Request('https://valorant-api.com/v1/maps', headers={'User-Agent': 'cold-read-ingest'})
+        f.write_bytes(urllib.request.urlopen(req, timeout=30).read())
+    for mp in json.loads(f.read_text(encoding='utf-8'))['data']:
+        if not mp.get('callouts') or mp.get('xMultiplier') is None: continue
+        t = (mp['xMultiplier'], mp['yMultiplier'], mp['xScalarToAdd'], mp['yScalarToAdd'])
+        calls = [(c['location']['y'] * t[0] + t[2], c['location']['x'] * t[1] + t[3], c['superRegionName'], f"{c['superRegionName']} {c['regionName']}")
+                 for c in mp['callouts']]
+        VAPI[mp['displayName'].lower()] = {'t': t, 'image': mp['displayIcon'], 'callouts': calls,
+                                           'sites': sorted({c[2] for c in calls if len(c[2]) == 1})}
+try:
+    load_vapi()
+except Exception as e:  # offline: fall back to the traced shape and the lettered grid
+    print(f'valorant-api maps unavailable ({e}); using the reference grid')
+
+def callout(m, x, y):
+    """Nearest official callout (normalised coords), or None when the map is not in valorant-api."""
+    v = VAPI.get(m)
+    return min(v['callouts'], key=lambda c: (c[0] - x) ** 2 + (c[1] - y) ** 2) if v else None
+
+def cell(x, y, m=None):
+    c = callout(m, x, y)
+    if c: return c[3]
     return f"{'ABCDEFGHIJ'[min(9, int(x * 10))]}{min(10, int(y * 10) + 1)}"
 
 def brand(team_id, name):
@@ -192,6 +219,9 @@ for m, v in tmp.items():
     map_frame[m] = (cx - side / 2, cy - side / 2, side)
 
 def norm(m, x, y):
+    if m in VAPI:  # the official minimap's own frame, so markers line up with the image
+        xm, ym, xa, ya = VAPI[m]['t']
+        return min(1, max(0, y * xm + xa)), min(1, max(0, x * ym + ya))
     x0, y0, side = map_frame[m]
     # VALORANT radar convention: horizontal follows world y, vertical follows world x (inverted)
     u = (y - y0) / side
@@ -376,7 +406,7 @@ def build_spots(team, m, gids, game_no):
         sp = sorted([s for s in spots if s['side'] == side], key=lambda s: (-({'habit': 2, 'standard': 1, 'too_few': 0}[s['label']]), -s['rounds']))[:MAX_PER_SIDE]
         for k, s in enumerate(sp, 1):
             s['id'] = f"{side[:1]}{k}"
-            base = f"{s['top']} · {cell(s['x'], s['y'])}"
+            base = f"{s['top']} · {cell(s['x'], s['y'], m)}"
             seen_names[base] += 1
             s['name'] = base if seen_names[base] == 1 else f"{base} ({seen_names[base]})"
             out.append(s)
@@ -487,6 +517,8 @@ for gid, g in rounds_by_game.items():
             plant_pts[g['map']].append(norm(g['map'], p['x'], p['y']))
 site_centres = {m: kmeans(pts, SITES_PER_MAP.get(m, 2)) for m, pts in plant_pts.items() if len(pts) >= 4}
 def site_of(m, x, y):
+    if m in VAPI:  # nearest callout's site letter (A/B/C); mid and spawn callouts don't count
+        return min((c for c in VAPI[m]['callouts'] if len(c[2]) == 1), key=lambda c: (c[0] - x) ** 2 + (c[1] - y) ** 2)[2]
     cs = site_centres.get(m)
     if not cs: return 'S1'
     j = min(range(len(cs)), key=lambda j: (x - cs[j][0]) ** 2 + (y - cs[j][1]) ** 2)
@@ -578,7 +610,9 @@ for si, s in enumerate(c9_series):
                     x, y = norm(m, vp[0], vp[1])
                 else:
                     x = y = 0.5
-                kills.append({'killer': k['killer'], 'victim': k['victim'], 'x': r3(x), 'y': r3(y), 't': r2(k['t']), 'weapon': weapon_name(k['weapon'])})
+                kp = k.get('kp')
+                kills.append({'killer': k['killer'], 'victim': k['victim'], 'x': r3(x), 'y': r3(y), 't': r2(k['t']), 'weapon': weapon_name(k['weapon']),
+                              **({'kx': r3(norm(m, kp[0], kp[1])[0]), 'ky': r3(norm(m, kp[0], kp[1])[1])} if kp else {})})
                 if k['t'] < 20: dead_by20.add(k['victim'])
             positions = []
             for p in players:
@@ -612,11 +646,11 @@ for si, s in enumerate(c9_series):
                     if c['player'] == pl['id'] and c['category'] == 'sentinel':
                         pr = {'sentinel': 0, 'recon': 1, 'smoke': 2, 'flash': 3, 'mollie': 4}[c['category']]
                         if best is None or pr < best[0]: best = (pr, c)
-                if best: cast_first[(r['n'], pl['id'])] = ('utility', f"u-{best[1]['category']}-{cell(best[1]['x'], best[1]['y'])}", best[1]['x'], best[1]['y'], f"{CAT_NAME[best[1]['category']]} {cell(best[1]['x'], best[1]['y'])}")
+                if best: cast_first[(r['n'], pl['id'])] = ('utility', f"u-{best[1]['category']}-{cell(best[1]['x'], best[1]['y'], m)}", best[1]['x'], best[1]['y'], f"{CAT_NAME[best[1]['category']]} {cell(best[1]['x'], best[1]['y'], m)}")
                 else:
                     ps = next((p for p in r['positions'] if p['player'] == pl['id']), None)
                     if ps and not (ps['x'] == 0.5 and ps['y'] == 0.5):
-                        cast_first[(r['n'], pl['id'])] = ('position', f"p-{cell(ps['x'], ps['y'])}", ps['x'], ps['y'], f"Position {cell(ps['x'], ps['y'])}")
+                        cast_first[(r['n'], pl['id'])] = ('position', f"p-{cell(ps['x'], ps['y'], m)}", ps['x'], ps['y'], f"Position {cell(ps['x'], ps['y'], m)}")
         spotdefs = {}
         timeline = {}
         use_count = collections.defaultdict(int)
@@ -695,7 +729,8 @@ index = {
                'note': 'Derived on this machine from the local GRID data. Not for redistribution; licence ends with the hackathon.'},
     'homeTeam': team_names[HOME_ID], 'homeBrand': brand(HOME_ID, team_names[HOME_ID]),
     'opponents': [{'id': f'team-{t}', 'name': team_names[t], **brand(t, team_names[t]), 'gamesOnMap': {m: n for m, n in opp_games_on_map[t].items() if n}} for t in opponents],
-    'maps': [{'id': m, 'name': m.capitalize(), 'sites': [f'S{i + 1}' for i in range(SITES_PER_MAP.get(m, 2))]} for m in maps_present if any(opp_games_on_map[t].get(m) for t in opponents)],
+    'maps': [{'id': m, 'name': m.capitalize(), **({'sites': VAPI[m]['sites'], 'image': VAPI[m]['image']} if m in VAPI else {'sites': [f'S{i + 1}' for i in range(SITES_PER_MAP.get(m, 2))]})}
+             for m in maps_present if any(opp_games_on_map[t].get(m) for t in opponents)],
     'matches': matches_index,
     'features': {'costTest': {'enabled': False, 'note': 'The pre-registered cost test has not passed (or has not been run), so this view stays descriptive.'}},
 }

@@ -132,7 +132,7 @@ export function MapView({ map, heat, view, onView, interactive = true, caption, 
           className="maplayer"
           style={{ transform: `translate(${v.fx * 100}%, ${v.fy * 100}%) scale(${v.s})` }}
         >
-          <MapSchematic id={map.id} name={map.name} sites={map.sites} />
+          <MapSchematic id={map.id} name={map.name} sites={map.sites} image={map.image} />
           {heat && <HeatCanvas points={heat} />}
           <svg className="overlay" viewBox="0 0 1000 1000" preserveAspectRatio="none">
             {children?.(v.s)}

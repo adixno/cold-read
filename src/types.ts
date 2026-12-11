@@ -26,6 +26,7 @@ export interface MapInfo {
   id: string;
   name: string;
   sites: string[];
+  image?: string; // official minimap (valorant-api displayIcon); positions are then in that image's 0..1 frame
 }
 
 export interface TeamBrand {
