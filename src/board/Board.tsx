@@ -7,11 +7,11 @@ import type { ReactNode } from 'react';
  */
 export function Board({ map, column, side, below }: { map: ReactNode; column: ReactNode; side: ReactNode; below?: ReactNode }) {
   return (
-    <main id="main" className="board">
+    <div className="board">
       <section className="board-map">{map}</section>
       <section className="board-col">{column}</section>
       <section className="board-side">{side}</section>
       {below && <section className="board-below">{below}</section>}
-    </main>
+    </div>
   );
 }
