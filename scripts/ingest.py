@@ -55,13 +55,19 @@ def bucket(t):
 # ability id -> category (abilities not listed here are movement / ultimates / damage and are not mapped)
 CAT = {}
 for c, ids in {
-    'sentinel': 'trapwire spycam alarmbot turret sonic-sensor trademark barrier-mesh razorvine barrier-orb headhunter rendezvous lockdown',
+    # every ability of every sentinel agent (Cypher, Killjoy, Sage, Chamber, Deadlock, Vyse, Veto)
+    'sentinel': ('trapwire spycam cyber-cage neural-theft  alarmbot turret nanoswarm lockdown  barrier-orb slow-orb healing-orb resurrection  '
+                 'trademark rendezvous headhunter tour-de-force  sonic-sensor barrier-mesh gravnet annihilation  razorvine arc-rose shear steel-garden  '
+                 'crosscut chokehold interceptor evolution'),
     'recon': 'recon-bolt owl-drone haunt prowler stealth-drone zero-point trailblazer boom-bot relay-bolt wingman meddle',
-    'smoke': 'dark-cover sky-smoke toxic-screen poison-cloud nebula-dissipate cove high-tide cascade ruse cyber-cage fast-lane regrowth',
-    'mollie': 'incendiary snake-bite hot-hands blaze nanoswarm paint-shells frag-ment mosh-pit aftershock shock-bolt',
-    'flash': 'flashpoint flash-drive blindside curveball guiding-light dizzy paranoia arc-rose undercut leer nova-pulse seekers',
+    'smoke': 'dark-cover sky-smoke toxic-screen poison-cloud nebula-dissipate cove high-tide cascade ruse fast-lane regrowth',
+    'mollie': 'incendiary snake-bite hot-hands blaze paint-shells frag-ment mosh-pit aftershock shock-bolt',
+    'flash': 'flashpoint flash-drive blindside curveball guiding-light dizzy paranoia undercut leer nova-pulse seekers',
 }.items():
     for a in ids.split(): CAT[a] = c
+# sentinel abilities fired at the moment rather than placed and left; every other sentinel ability is a setup
+SENTINEL_USED = set('neural-theft healing-orb resurrection headhunter tour-de-force annihilation steel-garden evolution'.split())
+def use_of(ability): return 'used' if ability.lower().replace(' ', '-') in SENTINEL_USED else 'setup'  # accepts 'neural-theft' or 'Neural Theft'
 CAT_NAME = {'sentinel': 'Sentinel', 'recon': 'Recon', 'smoke': 'Smoke', 'mollie': 'Molly', 'flash': 'Flash'}
 SITES_PER_MAP = {'haven': 3, 'lotus': 3}
 
@@ -622,7 +628,7 @@ for si, s in enumerate(c9_series):
                 positions.append({'player': p['id'], 'x': r3(x), 'y': r3(y), 'alive': p['id'] not in dead_by20})
             rc = []
             for c in sorted(cs.get(n, ()), key=lambda c: c['t']):
-                rc.append({'player': c['pid'], 'ability': c['ability'], 'category': c['cat'], 'x': r3(c['x']), 'y': r3(c['y']), 't': r2(c['t'])})
+                rc.append({'player': c['pid'], 'ability': c['ability'], 'category': c['cat'], 'use': use_of(c['ability']) if c['cat'] == 'sentinel' else None, 'x': r3(c['x']), 'y': r3(c['y']), 't': r2(c['t'])})
             op_h = rr['op'].get(HOME_ID, []); op_a = [pid for t_, v in rr['op'].items() if t_ != HOME_ID for pid in v]
             plant = rr['plant']
             spike = None
