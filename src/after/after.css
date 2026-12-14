@@ -31,3 +31,46 @@
 .who b small { font-size: 16px; color: var(--t2); font-weight: 600; }
 .who .where { display: block; font-size: 12px; font-weight: 500; color: var(--t2); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .rd { transform: none; } }
+
+/* Round view */
+.roundview { position: absolute; inset: 0; container-type: size; }
+.kill-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.kill-lines line { stroke-width: 1.5; stroke-dasharray: 4 3; opacity: .85; }
+.kill-lines line.ally { stroke: var(--ally); }
+.kill-lines line.enemy { stroke: var(--enemy); }
+.ev-setup { position: absolute; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; transform: rotate(45deg); }
+.ev-setup.ally { background: var(--ally); } .ev-setup.enemy { background: var(--enemy); }
+.ev-kill { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; }
+.ev-kill::before, .ev-kill::after { content: ""; position: absolute; left: 7px; top: -1px; width: 2.5px; height: 18px; background: currentColor; transform: rotate(45deg); }
+.ev-kill::after { transform: rotate(-45deg); }
+.ev-kill.ally { color: var(--ally); } .ev-kill.enemy { color: var(--enemy); }
+.pl { position: absolute; left: -15px; top: -15px; transition: transform 300ms var(--ease), opacity 200ms ease; z-index: 2; }
+.pl .portrait { transition: transform 200ms var(--ease); }
+.pl.act { z-index: 4; } .pl.act .portrait { transform: scale(1.25); }
+.pl.dead { opacity: .5; filter: grayscale(1); }
+
+/* Round panel */
+.roundpanel { border-top: 1px solid var(--rule); padding-top: 16px; display: flex; flex-direction: column; min-height: 0; }
+.rp-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.rp-head b { font-weight: 600; font-size: 16px; }
+.rp-head > span { color: var(--t2); font-size: 13px; }
+.rp-head .btn { margin-left: auto; }
+.btn.primary { background: var(--t1); color: var(--bg); border: 0; font-weight: 600; }
+.btn.primary:active, .btn.copy:active { transform: scale(.97); }
+.swap { display: inline-flex; align-items: center; gap: 8px; transition: transform 120ms var(--ease); }
+.swap-in { display: inline-block; animation: swap-in 160ms var(--ease); }
+@keyframes swap-in { from { opacity: 0; transform: translateY(4px); } }
+.glyph.play { width: 0; height: 0; border-left: 8px solid currentColor; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+.glyph.stop { width: 9px; height: 9px; background: currentColor; }
+.check path { fill: none; stroke: var(--ally); stroke-width: 2; stroke-dasharray: 14; stroke-dashoffset: 14; animation: draw 220ms var(--ease) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.events { list-style: none; padding: 0 8px 0 0; margin: 0; max-height: 290px; overflow-y: auto; scrollbar-width: thin;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 24px), rgba(0,0,0,.6) calc(100% - 14px), rgba(0,0,0,.2) calc(100% - 6px), transparent 100%);
+          mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 24px), rgba(0,0,0,.6) calc(100% - 14px), rgba(0,0,0,.2) calc(100% - 6px), transparent 100%); } /* eased edge fade */
+.events li { display: grid; grid-template-columns: 40px 1fr; gap: 8px; padding: 5px 0; color: var(--t2); font-size: 14px; transition: color 150ms ease; }
+.events li b { font-weight: 500; color: var(--t2); font-size: 14px; }
+.events li.now { color: var(--t1); } .events li.now b { color: var(--read); }
+.unknown { color: var(--t2); font-size: 13px; margin: 8px 0 0; }
+.rp-foot { margin-top: 12px; }
+.note { color: var(--t2); font-size: 13px; margin-top: 12px; }
+@media (prefers-reduced-motion: reduce) { .pl, .pl .portrait { transition: opacity 150ms ease; } .pl.act .portrait { transform: none; } .swap-in, .check path { animation: none; stroke-dashoffset: 0; } }
