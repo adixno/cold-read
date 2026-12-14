@@ -97,9 +97,11 @@ Dark theme, chosen from the use scene (a coach reviewing footage at night beside
 
 | Token | Value | Use |
 |---|---|---|
-| `--bg` | `#111214` | page |
-| `--s1` `--s2` `--s3` | `#17191c` `#1e2125` `#272b30` | surface steps: rows, hover, raised |
+| `--bg` | `#121110` | page |
+| `--s1` `--s2` `--s3` | `#191816` `#201f1c` `#2a2825` | surface steps: rows, hover, raised |
 | `--rule` | `rgba(236,232,225,.09)` | hairlines |
+
+All neutrals (surfaces and text) share one warm hue, about 40°, the same as `--t1`. The earlier draft mixed bluish surfaces with warm text.
 | `--t1` `--t2` `--t3` | `#ece8e1` `#b9b4ab` `#8f8a83` | text: primary, secondary, muted |
 | `--ally` / `--enemy` | `#35c6b8` / `#f0525c` | our team and rounds won / opponent and rounds lost |
 | `--read` | `#f2c94c` | one meaning only: readable (our repeats on After, their habits on Before) |
@@ -147,11 +149,39 @@ Agent portraits from valorant-api in a ring of their team's colour. No icon font
 - Reduced motion: fades only, nothing moves, and the ring appears already drawn.
 - One easing curve for everything that moves: `cubic-bezier(.23,1,.32,1)`.
 
+### Polish rules
+
+- **Few alignment edges:** everything snaps to four vertical edges: page margin, map, ladder, side panel. No one-off indents.
+- **Buttons on one line:** button labels never wrap.
+- **Highlights stick out:** the selected ladder row and the active finding extend 4 px past their column edge.
+- **Focus ring always visible:** never removed. It follows the corner cut on cut elements.
+- **No thin small text:** nothing lighter than 400; text of 12 px or smaller uses 500 or heavier.
+- **Overlaps fade as a group:** dimmed marks (other findings' marks, dead players, grey rounds) use solid blended colours or a single layer's opacity, so overlapping dots never show a darker overlap.
+- **Shadows take the hue they sit on:** a shadow under a yellow dot is dark amber; shadows on the map share the neutral hue.
+- **Eased gradients only:** the one gradient is the fade at the edge of a scrolling list, drawn with an eased (multi-stop) curve rather than a linear one.
+- **Meta tags and preview image:** title, description, `og:image` and `theme-color` on every route. The preview image is the finding reveal **rendered from demo data**, because link previews are public.
+
+### Micro-interactions
+
+Each one confirms an action or shows a state change. All use transform and opacity, and all respect reduced motion.
+
+| Interaction | Where | Motion |
+|---|---|---|
+| Number roll | The finding count during the reveal; Before filter counts when a filter changes | Digits roll to the new value, 200 ms |
+| Text and icon swap | Replay button ("Replay round" with a play glyph ↔ "Stop replay" with a stop glyph); copy button | Old fades out and up, new fades in from below, 160 ms |
+| Copy link with success check | **Copy link to this finding** (new small feature: the URL already holds the selection) | Label swaps to "Copied" and a check draws in (`stroke-dashoffset`, 220 ms); back after 1.6 s |
+| Skeleton, then reveal | While a match or scouting file loads: still shapes for the map frame, ladder rows and finding rows | Content fades in over the shapes, 200 ms; no shimmer |
+| Menu grows from its button | Match, opponent and map pickers | Scale from 0.96 and fade, origin at the button, 160 ms in, 120 ms out |
+| Checkbox tick | Time-in-round filters | Tick draws in, 150 ms |
+| "How is this counted?" | Next to the rule line, linking to Method | Underline draws in, arrow moves 2 px, 150 ms |
+
+Not used, and why: 3D tilt, card-stack and avatar-group hovers (decoration, and nothing here is a card or a group), gooey reveal (no "add" action), error shake and input-clear dissolve (nothing to submit), text reveal and shimmer (they delay reading or loop), toasts (the copy confirms on its own button).
+
 ## 7. Pages
 
 The After and Before pages share one layout at 1200 px and wider:
 - a 52 px top bar: the product name, page links, the match or opponent picker, and a note on the data source;
-- the **map**: fluid, square, as tall as the viewport allows;
+- the **map**: fluid, square, as tall as the viewport allows (sized with `svh`, so mobile browser bars never cut it);
 - a 176 px column: the ladder on After, the filters on Before;
 - a 420 px side panel.
 
@@ -355,7 +385,7 @@ interface Finding {
 **Widths:**
 - 1200 px and wider: three columns.
 - 700–1199 px: the side panel on top, then map and ladder side by side, then the selected round.
-- Under 700 px: one column. Findings come first, then the map. The ladder becomes a horizontal strip.
+- Under 700 px: one column. Findings come first, then the map. The ladder becomes a wrapped grid, 12 rounds per row, one row per half. Nothing on any page scrolls sideways at any width; an e2e test checks this at 390 px.
 - No text smaller than 11 px.
 
 ## 10. Risks and mitigations
