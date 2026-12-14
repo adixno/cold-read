@@ -86,7 +86,7 @@ export default function AfterMatch() {
               ? <><b>Where {player.name} {finding.kind === 'setup' ? 'set up' : 'stood'} in each {finding.side} round</b><span>Numbers are rounds · {finding.rounds.length} of {finding.of} inside the circle</span></>
               : <><b>Round {round}: last known positions by about 20 s</b><span>Diamonds are setups, crosses are kills</span></>}
           </div>
-          <MapCanvas mapId={info.mapId} hotCallout={finding?.spot ?? null} showAllCallouts={showCallouts}>
+          <MapCanvas mapId={info.mapId} hotCallout={finding?.spot ?? null} hideCallout={view === 'finding' ? finding?.spot : null} showAllCallouts={showCallouts}>
             {view === 'finding' && finding && player
               ? <FindingView key={`${fi}-${animateKey}`} finding={finding} player={player} animate={animate} />
               : <RoundView match={data} round={round} events={events} current={replay.playing ? replay.current : -1} ring={finding?.rounds.includes(round) ? findingRing(finding.points) : undefined} />}

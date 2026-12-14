@@ -22,7 +22,8 @@ export const useMapSize = () => useContext(SizeCtx);
  * The square minimap with tape labels. Children are positioned in the map's 0..1 frame by the caller
  * (`left: x*100%`, `top: y*100%`). Height is capped by the small viewport height so mobile bars never cut it.
  */
-export function MapCanvas({ mapId, hotCallout = null, showAllCallouts = false, children }: { mapId: string; hotCallout?: string | null; showAllCallouts?: boolean; children?: ReactNode }) {
+/** `hideCallout`: a tape the view names elsewhere and would only collide with (the finding's spot under its dots). */
+export function MapCanvas({ mapId, hotCallout = null, hideCallout = null, showAllCallouts = false, children }: { mapId: string; hotCallout?: string | null; hideCallout?: string | null; showAllCallouts?: boolean; children?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(0);
   useLayoutEffect(() => {
@@ -34,7 +35,7 @@ export function MapCanvas({ mapId, hotCallout = null, showAllCallouts = false, c
   }, []);
   const md = getMapData(mapId);
   if (!md) return <div className="mapcanvas missing" role="img" aria-label={`No map data for ${mapId}`} />;
-  const tapes = visibleTapes(md.callouts, { narrow: size > 0 && size < 520, hot: hotCallout, showAll: showAllCallouts });
+  const tapes = visibleTapes(md.callouts, { narrow: size > 0 && size < 520, hot: hotCallout, showAll: showAllCallouts }).filter((t) => showAllCallouts || t.name !== hideCallout);
   return (
     <div className="mapcanvas" ref={ref} role="img" aria-label={`${md.name} minimap`}>
       <img src={mapImageUrl(md)} alt="" draggable={false} />

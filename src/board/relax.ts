@@ -1,46 +1,92 @@
+type Rect = { x: number; y: number; w: number; h: number };
+const hits = (a: Rect, b: Rect, pad = 0) => a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/** Where a stack's list of round numbers goes, in px: centred under the stack, `gapPx` below its lowest dot. */
+export function stackTag(members: { id: string; x: number; y: number }[], sizePx: number, gapPx = 13): Rect {
+  const w = members.reduce((s, m) => s + m.id.length * 6.5, 0) + 5 * (members.length - 1) + 12; // 12 px bold condensed digits
+  const cx = (members.reduce((s, m) => s + m.x, 0) / members.length) * sizePx;
+  return { x: cx - w / 2, y: Math.max(...members.map((m) => m.y)) * sizePx + gapPx, w, h: 18 };
+}
+
+/** The same list moved to the first of below, above, right, left of the stack that covers no rect in `avoid`. */
+function tagSpot(members: { id: string; x: number; y: number }[], sizePx: number, avoid: Rect[]): Rect {
+  const below = stackTag(members, sizePx);
+  const xs = members.map((m) => m.x * sizePx), ys = members.map((m) => m.y * sizePx);
+  const cy = (Math.min(...ys) + Math.max(...ys)) / 2 - below.h / 2;
+  const cands = [below, { ...below, y: Math.min(...ys) - 13 - below.h }, { ...below, x: Math.max(...xs) + 14, y: cy }, { ...below, x: Math.min(...xs) - 14 - below.w, y: cy }];
+  return cands.find((c) => !avoid.some((a) => hits(c, a))) ?? below;
+}
+
 /**
- * Moves number labels apart so overlapping dots stay readable. Dots themselves never move (design doc §7.1):
- * only labels shift, by at most `maxShiftPx`, and the same input always gives the same layout.
+ * Keeps number labels readable where dots overlap. Dots never move (design doc §7.1), and labels never leave their
+ * dot: moving a label off its disc left the dot showing beside it, so two rounds looked like three marks.
  *
- * Labels closer than `minPx` are grouped; each group's labels are spread evenly on a small circle around the
- * group's centre, as wide as the shift limit allows.
+ * Dots closer than `minPx` (labels are 21 px discs) are grouped, directly or through a neighbour. Each group of 2+
+ * is stacked: `stackOf` maps each of its ids to the group's first id, and the caller hides those labels and shows
+ * one list of their numbers at `tags[first id]` (px, top-left): under the group, or above, right or left of it when
+ * that spot would cover another dot or list. Ids not in `stackOf` keep their own label. Stacks whose lists would touch are merged into one.
+ * The same input always gives the same layout.
  */
-export function relaxLabels(
+export function stackLabels(
   points: { id: string; x: number; y: number }[], // normalised 0..1 map coordinates
   sizePx: number, // rendered map width
   minPx = 22,
-  maxShiftPx = 11,
-): Record<string, { dx: number; dy: number }> {
+): { stackOf: Record<string, string>; tags: Record<string, Rect> } {
   const px = points.map((p) => ({ id: p.id, x: p.x * sizePx, y: p.y * sizePx }));
-  // group labels that overlap, directly or through a neighbour
   const parent = px.map((_, i) => i);
   const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i])));
+  const join = (a: number, b: number) => { const ra = root(a), rb = root(b); if (ra !== rb) parent[Math.max(ra, rb)] = Math.min(ra, rb); };
   for (let a = 0; a < px.length; a++)
     for (let b = a + 1; b < px.length; b++)
-      if (Math.hypot(px[a].x - px[b].x, px[a].y - px[b].y) < minPx) parent[root(a)] = root(b);
-  const groups = new Map<number, number[]>();
-  px.forEach((_, i) => groups.set(root(i), [...(groups.get(root(i)) ?? []), i]));
+      if (Math.hypot(px[a].x - px[b].x, px[a].y - px[b].y) < minPx) join(a, b);
+  const groupsOf = () => {
+    const g = new Map<number, number[]>();
+    px.forEach((_, i) => g.set(root(i), [...(g.get(root(i)) ?? []), i]));
+    return [...g.values()];
+  };
 
-  const out: Record<string, { dx: number; dy: number }> = {};
-  for (const members of groups.values()) {
-    if (members.length === 1) { out[px[members[0]].id] = { dx: 0, dy: 0 }; continue; }
-    const n = members.length;
-    const cx = members.reduce((s, i) => s + px[i].x, 0) / n;
-    const cy = members.reduce((s, i) => s + px[i].y, 0) / n;
-    const r = Math.min(maxShiftPx, minPx / (2 * Math.sin(Math.PI / n)));
-    // order around the circle by each label's own direction from the centre (ties by id), so labels stay near their dots
-    const order = [...members].sort((a, b) => {
-      const da = Math.atan2(px[a].y - cy, px[a].x - cx), db = Math.atan2(px[b].y - cy, px[b].x - cx);
-      return da - db || px[a].id.localeCompare(px[b].id);
-    });
-    order.forEach((i, k) => {
-      const ang = -Math.PI / 2 + (2 * Math.PI * k) / n;
-      let dx = cx + r * Math.cos(ang) - px[i].x;
-      let dy = cy + r * Math.sin(ang) - px[i].y;
-      const m = Math.hypot(dx, dy);
-      if (m > maxShiftPx) { dx *= maxShiftPx / m; dy *= maxShiftPx / m; }
-      out[px[i].id] = { dx: Math.trunc(dx * 100) / 100, dy: Math.trunc(dy * 100) / 100 }; // toward zero: never past the limit
-    });
+  // merge stacks whose number lists would touch, until none do
+  for (let changed = true; changed;) {
+    changed = false;
+    const stacks = groupsOf().filter((m) => m.length >= 2);
+    const tags = stacks.map((m) => stackTag(m.map((i) => points[i]), sizePx));
+    for (let a = 0; a < stacks.length && !changed; a++)
+      for (let b = a + 1; b < stacks.length && !changed; b++) {
+        if (hits(tags[a], tags[b], 4)) { join(stacks[a][0], stacks[b][0]); changed = true; }
+      }
   }
-  return out;
+
+  const stackOf: Record<string, string> = {};
+  const tags: Record<string, Rect> = {};
+  const avoid: Rect[] = [];
+  for (const m of groupsOf()) if (m.length >= 2) {
+    for (const i of m) stackOf[px[i].id] = px[m[0]].id;
+    const others = px.filter((_, i) => !m.includes(i)).map((p) => ({ x: p.x - 11, y: p.y - 11, w: 22, h: 22 }));
+    avoid.push((tags[px[m[0]].id] = tagSpot(m.map((i) => points[i]), sizePx, [...others, ...avoid])));
+  }
+  return { stackOf, tags };
+}
+const overlap = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
+/**
+ * Where the finding's count box goes (design doc §7.1, "on whichever side has room"): right, left, below or above
+ * the ring, `gapPx` away, whichever stays on the map and covers the least area of `avoid` (callout tapes, dots).
+ * Ties keep the earlier side. All in px of the map; returns the box's top-left corner.
+ */
+export function placeBox(ring: { x: number; y: number; r: number }, box: { w: number; h: number }, mapPx: number, avoid: Rect[], gapPx = 10) {
+  const d = ring.r + gapPx;
+  const cands = [
+    { x: ring.x + d, y: ring.y - box.h / 2 },
+    { x: ring.x - d - box.w, y: ring.y - box.h / 2 },
+    { x: ring.x - box.w / 2, y: ring.y + d },
+    { x: ring.x - box.w / 2, y: ring.y - d - box.h },
+  ];
+  const cost = (c: { x: number; y: number }) => {
+    const r = { ...c, ...box };
+    const outside = box.w * box.h - overlap(r, { x: 0, y: 0, w: mapPx, h: mapPx });
+    return outside * 10 + avoid.reduce((s, a) => s + overlap(r, a), 0);
+  };
+  let best = cands[0];
+  for (const c of cands.slice(1)) if (cost(c) < cost(best)) best = c;
+  return { left: Math.round(best.x), top: Math.round(best.y) };
 }

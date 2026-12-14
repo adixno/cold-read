@@ -138,7 +138,7 @@ test('after: reduced motion', async ({ page }) => {
 
 test('after: ring in round view when the round counts', async ({ page }) => {
   await page.goto('/after?match=demo-m1');
-  const counted = Number(await page.locator('.findingview .rd.hit .lbl').first().textContent());
+  const counted = Number(await page.locator('.findingview .rd.hit').first().getAttribute('data-r'));
   await page.locator(`.rung[data-r="${counted}"]`).click();
   await expect(page.locator('.roundview .ring')).toHaveCount(1);
   const other = await page.locator('.rung:not(:has(.mk.on))').first().getAttribute('data-r');

@@ -25,11 +25,17 @@
 .rd.miss { width: 18px; height: 18px; margin: -9px 0 0 -9px; background: #3a3732; box-shadow: 0 0 0 1px rgba(236,232,225,.25); }
 .rd .lbl { position: absolute; inset: 0; z-index: 5; border-radius: 50%; background: inherit; display: grid; place-items: center; font-size: 11px; font-weight: 700; font-stretch: 75%; color: var(--bg); }
 .rd.miss .lbl { font-size: 10px; color: var(--t1); }
-.who { position: absolute; display: flex; align-items: center; gap: 10px; transform: translateY(-50%); background: rgba(18,17,16,.92); padding: 8px 12px 8px 8px; clip-path: var(--cut); pointer-events: none; opacity: 0; transition: opacity 180ms ease; z-index: 3; }
+.who { position: absolute; display: flex; align-items: center; gap: 10px; background: rgba(18,17,16,.92); padding: 8px 12px 8px 8px; clip-path: var(--cut); pointer-events: none; opacity: 0; transition: opacity 180ms ease; z-index: 3; }
 .who.in { opacity: 1; }
 .who b { display: block; font-weight: 700; font-size: 30px; line-height: 1; color: var(--read); }
 .who b small { font-size: 16px; color: var(--t2); font-weight: 600; }
 .who .where { display: block; font-size: 12px; font-weight: 500; color: var(--t2); white-space: nowrap; }
+/* overlapping dots: one list of their rounds beside them (design doc §7.1 labels; relax.ts stackLabels) */
+.rd-stack { position: absolute; display: flex; justify-content: center; gap: 5px; padding: 1px 6px; background: rgba(18,17,16,.92); font-size: 12px; font-weight: 700; font-stretch: 75%; white-space: nowrap; pointer-events: none; z-index: 4; opacity: 0; transition: opacity 180ms ease; }
+.rd-stack.in { opacity: 1; }
+.rd-stack .hit { color: var(--read); }
+.rd-stack .miss { color: var(--t2); }
+.rd-stack .wait { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .rd { transform: none; } }
 
 /* Round view */
