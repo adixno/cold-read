@@ -100,7 +100,3 @@ export function useForcedEmpty(): boolean {
   return new URLSearchParams(search).get('state') === 'empty';
 }
 
-export function useCostEnabled(index: Index): boolean {
-  const { search } = useLocation();
-  return index.features.costTest.enabled || new URLSearchParams(search).get('cost') === '1';
-}

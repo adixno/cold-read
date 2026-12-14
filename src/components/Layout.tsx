@@ -14,7 +14,7 @@ const NAV = [
   { to: '/track-record', label: 'Track record' },
   { to: '/methodology', label: 'Method' },
 ];
-const CARRY = ['opp', 'map', 'state', 'cost'];
+const CARRY = ['opp', 'map', 'state'];
 
 export function Layout() {
   const index = useIndex();
@@ -95,7 +95,6 @@ export function Layout() {
             <button onClick={() => patch({ state: 'loading' })}>Loading</button>
             <button onClick={() => patch({ state: 'error' })}>Error</button>
             <button onClick={() => patch({ state: 'empty' })}>Empty</button>
-            <button onClick={() => patch({ cost: params.get('cost') === '1' ? undefined : '1' })}>{params.get('cost') === '1' ? 'Hide' : 'Show'} cost column (After match)</button>
           </div>
         </details>
       </header>

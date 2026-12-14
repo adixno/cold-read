@@ -92,7 +92,7 @@ export default function DemoGuide() {
                   <td>{m.note}</td>
                   <td>
                     <Link to={`/after?match=${m.id}`}>All</Link> · <Link to={`/after?match=${m.id}&half=1`}>1st half</Link> · <Link to={`/after?match=${m.id}&half=2`}>2nd half</Link>
-                    {m.scoreHome + m.scoreAway > 24 && <> · <Link to={`/after?match=${m.id}&half=3`}>Overtime</Link></>} · <Link to={`/after?match=${m.id}&cost=1`}>with cost column</Link>
+                    {m.scoreHome + m.scoreAway > 24 && <> · <Link to={`/after?match=${m.id}&half=3`}>Overtime</Link></>}
                   </td>
                 </tr>
               );
