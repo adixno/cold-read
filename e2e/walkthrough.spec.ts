@@ -146,7 +146,7 @@ test('every demo guide link renders', async ({ page, context }) => {
       if (!state) {
         await expect(p.locator('.state-error')).toHaveCount(0);
         if (h.startsWith('/before')) await expect(p.locator('.spot, .state-empty').first()).toBeVisible();
-        if (h.startsWith('/after')) await expect(p.locator('.tl-cell').first()).toBeVisible();
+        if (h.startsWith('/after')) await expect(p.locator('.rung').first()).toBeVisible();
         if (h.startsWith('/report')) await expect(p.locator('.report-page').first()).toBeVisible();
       }
       if (state === 'error') await expect(p.getByRole('alert')).toBeVisible();
