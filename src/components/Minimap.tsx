@@ -81,6 +81,7 @@ export function Minimap({ match, map, round }: { match: MatchFile; map: MapInfo;
                 </g>
               )}
               {show.pos && round.positions.map((p, i) => {
+                if (p.x === null || p.y === null) return null; // unknown position: not drawn
                 const team = byId.get(p.player)?.team ?? 'home';
                 const r = 17 / z;
                 const op = round.operator.home === p.player || round.operator.away === p.player;
@@ -116,7 +117,7 @@ export function Minimap({ match, map, round }: { match: MatchFile; map: MapInfo;
                   </g>
                 );
               })}
-              {show.kill && round.kills.map((k, i) => k.kx === undefined || k.ky === undefined ? null : (
+              {show.kill && round.kills.map((k, i) => k.kx == null || k.ky == null || k.x === null || k.y === null ? null : (
                 <line
                   key={`kl${i}`}
                   x1={k.kx * 1000} y1={k.ky * 1000} x2={k.x * 1000} y2={k.y * 1000}
@@ -127,6 +128,7 @@ export function Minimap({ match, map, round }: { match: MatchFile; map: MapInfo;
                 />
               ))}
               {show.kill && round.kills.map((k, i) => {
+                if (k.x === null || k.y === null) return null;
                 const s = 13 / z;
                 return (
                   <g

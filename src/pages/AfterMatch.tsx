@@ -3,7 +3,7 @@ import type { MatchFile } from '../types';
 import { useCostEnabled, useForcedEmpty, useIndex, useJson } from '../lib/data';
 import { fmtDate, pct } from '../lib/format';
 import { useParamSetter } from '../lib/params';
-import { buildFindings } from '../lib/summary';
+import { buildFindings, findingSentence } from '../lib/summary';
 import { GroupedBars, LineChart } from '../components/Charts';
 import { Minimap } from '../components/Minimap';
 import { PlayerModal } from '../components/PlayerModal';
@@ -96,12 +96,12 @@ export default function AfterMatch() {
             <div className="stack">
               <Card title="Readability summary" className="summary">
                 {findings.length === 0 ? (
-                  <p>No player reused a spot 4 or more times in a half in this match. Nothing was flagged.</p>
+                  <p>No setup or standing spot was repeated in 3 or more rounds of a half in this match.</p>
                 ) : (
                   <ul className="plain">
                     {findings.map((f) => (
-                      <li key={`${f.playerId}${f.half}${f.spotName}`}>
-                        <button className="linkbtn wrap" onClick={() => set({ round: String(f.flaggedRounds[0]), half: undefined })}>{f.text}</button>
+                      <li key={`${f.player}${f.half}${f.spot}`}>
+                        <button className="linkbtn wrap" onClick={() => set({ round: String(f.rounds[0]), half: undefined })}>{findingSentence(f, data!.players.find((p) => p.id === f.player)?.name ?? '')}, {f.rounds.length} of {f.of} rounds</button>
                       </li>
                     ))}
                   </ul>

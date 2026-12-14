@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Category, Index, MatchFile, ScoutingFile, Side, TrackRecordFile } from '../src/types';
 import { DEFAULT_FILTERS, facetOptions, filterSpots, parseTimes } from '../src/lib/filters';
-import { buildFindings, listRounds } from '../src/lib/summary';
+import { abilityMix, buildFindings, findingSentence, listRounds } from '../src/lib/summary';
 import { summariseTrack } from '../src/lib/track';
 
 const load = <T,>(p: string) => JSON.parse(readFileSync(`public/data/${p}`, 'utf8')) as T;
@@ -111,22 +111,68 @@ describe('matches', () => {
   });
   it('covers the use cases: clean, flagged, overtime, loss, short', () => {
     const by = Object.fromEntries(ids.map((id) => [id, load<MatchFile>(`matches/${id}.json`)]));
-    expect(buildFindings(by['demo-m2'])).toEqual([]);
-    expect(buildFindings(by['demo-m1']).length).toBe(3);
     expect(by['demo-m3'].rounds.some((r) => r.half === 3)).toBe(true);
     expect(by['demo-m4'].scoreHome).toBeLessThan(by['demo-m4'].scoreAway);
     expect(by['demo-m5'].rounds.length).toBeLessThan(24);
   });
-  it('describes the flagged reuse in match 1', () => {
-    const ash = buildFindings(load<MatchFile>('matches/demo-m1.json')).find((x) => x.playerName === 'Ash')!;
-    expect(ash.type).toBe('utility');
-    expect(ash.half).toBe(2);
-    expect(ash.flaggedRounds).toEqual([16, 17, 19]);
-    expect(ash.text).toContain('6 of 12 rounds');
+  it('findings agree with their own marks on every demo match', () => {
+    for (const m of ids.map((id) => load<MatchFile>(`matches/${id}.json`))) {
+      for (const f of buildFindings(m)) {
+        expect(f.rounds.length).toBeGreaterThanOrEqual(3);
+        expect(f.points.filter((p) => p.counted).map((p) => p.round)).toEqual(f.rounds);
+        expect(f.of).toBe(m.rounds.filter((r) => r.half === f.half).length);
+        expect(f.rounds.every((r) => r <= 24)).toBe(true);
+        expect(f.half === 1 || f.half === 2).toBe(true);
+      }
+    }
   });
   it('lists rounds in plain words', () => {
     expect(listRounds([5])).toBe('round 5');
     expect(listRounds([5, 7, 8])).toBe('rounds 5, 7 and 8');
+  });
+});
+
+
+// A tiny hand-made match: one home Killjoy and one away player, sentinel casts at one spot.
+function fixture(roundsN: number, spotRounds: number[], opts: { used?: boolean } = {}): MatchFile {
+  const rounds = Array.from({ length: roundsN }, (_, i) => {
+    const n = i + 1;
+    const at = spotRounds.includes(n);
+    return {
+      n, half: (n <= 12 ? 1 : n <= 24 ? 2 : 3) as 1 | 2 | 3, homeSide: (n <= 12 ? 'attack' : 'defence') as Side, winner: 'home' as const,
+      endReason: 'elimination' as const, operator: { home: null, away: null }, spike: null,
+      positions: [{ player: 'h1', x: 0.2, y: 0.2, alive: true }, { player: 'a1', x: null, y: null, alive: true }],
+      casts: at ? [{ player: 'h1', ability: n % 2 ? 'Alarmbot' : 'Turret', category: 'sentinel' as const, use: opts.used ? ('used' as const) : ('setup' as const), x: 0.5 + n / 1000, y: 0.4, t: -5 }]
+        : [{ player: 'h1', ability: 'Alarmbot', category: 'sentinel' as const, use: 'setup' as const, x: 0.1, y: 0.8, t: -5 }],
+      kills: [], firstDeath: null,
+    };
+  });
+  return {
+    id: 'fx', opponentId: 'o', mapId: 'haven', date: '2025-01-01', scoreHome: 13, scoreAway: 0,
+    players: [{ id: 'h1', name: 'Xeppaa', agent: 'Killjoy', team: 'home' }, { id: 'a1', name: 'Kess', agent: 'Cypher', team: 'away' }],
+    spots: [{ id: 'u-sentinel-C Lobby', name: 'Sentinel C Lobby', x: 0.5, y: 0.4 }, { id: 'u-sentinel-C Site', name: 'Sentinel C Site', x: 0.1, y: 0.8 }],
+    rounds,
+    timeline: { h1: rounds.map((r) => ({ round: r.n, spot: spotRounds.includes(r.n) ? 'u-sentinel-C Lobby' : 'u-sentinel-C Site', spotType: 'utility' as const, flag: null })) },
+    cost: [],
+  };
+}
+
+describe('buildFindings rules', () => {
+  it('counts a spot used in 3 or more rounds of a half, all of those rounds', () => {
+    const f = buildFindings(fixture(24, [3, 4, 5])).find((x) => x.spot === 'C Lobby')!;
+    expect(f.kind).toBe('setup');
+    expect(f.rounds).toEqual([3, 4, 5]);
+    expect(f.of).toBe(12);
+    expect(f.side).toBe('attack');
+    expect(buildFindings(fixture(24, [3, 4])).find((x) => x.spot === 'C Lobby')).toBeUndefined();
+  });
+  it('ignores overtime', () => {
+    expect(buildFindings(fixture(28, [25, 26, 27, 28])).find((x) => x.spot === 'C Lobby')).toBeUndefined();
+  });
+  it('words a finding plainly', () => {
+    const f = buildFindings(fixture(24, [3, 4, 5, 7])).find((x) => x.spot === 'C Lobby')!;
+    expect(findingSentence(f, 'Xeppaa')).toBe('Xeppaa set up at C Lobby');
+    expect(abilityMix(f)).toBe('3 Alarmbot, 1 Turret');
   });
 });
 

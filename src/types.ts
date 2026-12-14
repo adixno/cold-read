@@ -5,6 +5,8 @@ export type Side = 'attack' | 'defence';
 export type Label = 'habit' | 'standard' | 'too_few';
 export type Category = 'sentinel' | 'recon' | 'smoke' | 'mollie' | 'flash';
 export type TimeBucket = 'buy' | 't0_20' | 't20_40' | 't40p';
+/** Sentinel abilities: placed and left (setup) or fired in the moment (used). Set by the ingest only. */
+export type Use = 'setup' | 'used';
 export type LogoShape = 'shield' | 'hex' | 'circle' | 'diamond' | 'square';
 
 export const TIME_BUCKETS: { id: TimeBucket; label: string }[] = [
@@ -152,8 +154,8 @@ export interface PlayerRef {
 
 export interface RoundPosition {
   player: string;
-  x: number;
-  y: number;
+  x: number | null; // null = position unknown (never drawn)
+  y: number | null;
   alive: boolean;
 }
 
@@ -161,6 +163,7 @@ export interface RoundCast {
   player: string;
   ability: string;
   category: Category;
+  use?: Use; // sentinel casts only
   x: number; // where it was CAST FROM (landing point is not in the data)
   y: number;
   t: number;
@@ -169,10 +172,10 @@ export interface RoundCast {
 export interface RoundKill {
   killer: string;
   victim: string;
-  x: number; // victim position
-  y: number;
-  kx?: number; // killer position, for the kill line (optional: older files have none)
-  ky?: number;
+  x: number | null; // victim position; null = unknown
+  y: number | null;
+  kx?: number | null; // killer position, for the kill line (optional: older files have none)
+  ky?: number | null;
   t: number;
   weapon: string;
 }
