@@ -86,7 +86,7 @@ test('demo walkthrough', async ({ page }) => {
   await expect(page.getByText(/Operator: home/)).toBeVisible();
   await page.locator('.mk-cast').first().click();
   await expect(page.getByText(/Where it landed is not recorded/)).toBeVisible();
-  await expect(page.getByText(/Your Cypher \(Ash\)/)).toBeVisible();
+  await expect(page.getByText(/Ash set up at/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Match charts' })).toBeVisible();
 
   // player modal
@@ -102,7 +102,7 @@ test('demo walkthrough', async ({ page }) => {
 
   // clean match, overtime, loss
   await page.getByLabel('Match', { exact: true }).selectOption({ index: 1 });
-  await expect(page.getByText(/Nothing was flagged/)).toBeVisible();
+  await expect(page.getByText(/No setup or standing spot was repeated in 3 or more rounds/)).toBeVisible();
   await page.goto('/after?match=demo-m3');
   await page.getByRole('tab', { name: 'Overtime' }).click();
   await expect(page.locator('.tl-head')).toHaveCount(2);
