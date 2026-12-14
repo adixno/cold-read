@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom';
 import { setDataMode, useIndex } from '../lib/data';
 import { fmtDate } from '../lib/format';
@@ -15,6 +15,13 @@ const NAV = [
   { to: '/methodology', label: 'Method' },
 ];
 const CARRY = ['opp', 'map', 'state'];
+const FOOTER_PAGES = [{ to: '/report', label: 'Scouting report' }, { to: '/demo', label: 'Demo guide' }];
+
+/** Tab title per page (WCAG 2.4.2): "After the match · Cold Read"; Home is just "Cold Read". */
+export function pageTitle(pathname: string) {
+  const page = [...NAV, ...FOOTER_PAGES].find((n) => n.to !== '/' && pathname.startsWith(n.to));
+  return page ? `${page.label} · Cold Read` : 'Cold Read';
+}
 
 export function Layout() {
   const index = useIndex();
@@ -25,6 +32,7 @@ export function Layout() {
   for (const k of CARRY) if (params.get(k)) carry.set(k, params.get(k)!);
   const q = carry.toString() ? `?${carry}` : '';
   void search;
+  useEffect(() => { document.title = pageTitle(pathname); }, [pathname]);
 
   const patch = (p: Record<string, string | undefined>) =>
     setParams((prev) => {

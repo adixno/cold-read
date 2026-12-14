@@ -13,7 +13,7 @@ export function TeamLogo({ brand, size = 28, title }: { brand: TeamBrand; size?:
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" role="img" aria-label={title ?? `${brand.tag} crest`} className="logo-svg">
       <path d={PATHS[brand.shape]} fill={brand.color} stroke="#fff" strokeWidth="1.5" />
-      <text x="20" y="24" textAnchor="middle" fontSize="12" fontWeight="800" fill="#fff" fontFamily="system-ui, sans-serif">{brand.tag.replace(/^D/, '')}</text>
+      {size >= 24 && <text x="20" y="24" textAnchor="middle" fontSize="12" fontWeight="800" fill="#fff" fontFamily="system-ui, sans-serif">{brand.tag.replace(/^D/, '')}</text>} {/* under 24 px the tag would be ~6 px tall: unreadable, so the shape alone */}
     </svg>
   );
 }
