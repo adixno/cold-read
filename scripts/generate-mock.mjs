@@ -427,7 +427,7 @@ function buildMatch(cfg) {
       const [ability, category] = homeCast[p.agent];
       if (p.kind === 'utility') {
         const s = spotXY[timeline[p.id][n - 1].spot];
-        casts.push({ player: p.id, ability, category, use: 'setup', ...near(s.x, s.y), t: r2(-25 + rnd() * 20) });
+        casts.push({ player: p.id, ability, category, use: 'setup', ...near(s.x, s.y, 0.03), t: r2(-25 + rnd() * 20) }); // real repeated setups spread ~0.06
       } else if (rnd() < 0.8) {
         casts.push({ player: p.id, ability, category, ...(category === 'sentinel' ? { use: 'setup' } : {}), ...near(posOf[p.id].x, posOf[p.id].y, 0.02), t: r2(10 + rnd() * 30) });
       }

@@ -77,44 +77,37 @@ test('demo walkthrough', async ({ page }) => {
   await page.getByRole('button', { name: 'All maps' }).click();
   await expect(page.locator('.report-page')).toHaveCount(3);
 
-  // After match
+  // After the match (Tactical board)
   await nav(page, 'After the match').click();
-  await expect(page.getByRole('heading', { name: /After match/ })).toBeVisible();
-  await expect(page.locator('.tl-cell.flag')).not.toHaveCount(0);
-  await page.locator('.tl-cell.flag').first().click();
-  await expect(page.getByRole('heading', { name: /minimap/ })).toBeVisible();
-  await expect(page.getByText(/Operator: home/)).toBeVisible();
-  await page.locator('.mk-cast').first().click();
-  await expect(page.getByText(/Where it landed is not recorded/)).toBeVisible();
-  await expect(page.getByText(/Ash set up at/)).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Match charts' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Where we got readable' })).toBeVisible();
+  await expect(page.getByText('Same setup or standing spot in 3 or more rounds of one half')).toBeVisible();
+  const first = page.locator('.board .finding').first();
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  const count = Number(await first.locator('.count').evaluate((el) => el.firstChild?.textContent ?? '0'));
+  await expect(page.locator('.rd.hit')).toHaveCount(count);
+  await expect(page.locator('.cn')).toHaveText(String(count));
 
-  // player modal
-  await page.getByRole('button', { name: /Ash, Cypher: open player detail/ }).click();
-  await expect(page.getByRole('dialog').getByText('Flagged patterns')).toBeVisible();
-  await page.getByRole('button', { name: 'Close' }).click();
+  // a round from the ladder, then the arrow keys (one tab stop)
+  await page.locator('.rung[data-r="9"]').click();
+  await expect(page.getByText('Round 9: last known positions by about 20 s')).toBeVisible();
+  await page.locator('.rung[aria-selected="true"]').focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByText('Round 10: last known positions by about 20 s')).toBeVisible();
+  await expect(page.locator('.rung[tabindex="0"]')).toHaveCount(1);
 
-  // keyboard: arrow key moves the selected round
-  const before = await page.getByRole('heading', { name: /minimap/ }).textContent();
-  await page.locator('.tl-cell[tabindex="0"]').focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('heading', { name: /minimap/ })).not.toHaveText(before ?? '');
+  // replay starts and stops with R
+  await page.keyboard.press('r');
+  await expect(page.getByRole('button', { name: 'Stop replay' })).toBeVisible();
+  await page.keyboard.press('r');
+  await expect(page.getByRole('button', { name: 'Replay round' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copy link to this finding' })).toBeVisible();
 
-  // clean match, overtime, loss
-  await page.getByLabel('Match', { exact: true }).selectOption({ index: 1 });
-  await expect(page.getByText(/No setup or standing spot was repeated in 3 or more rounds/)).toBeVisible();
+  // clean match, overtime
+  await page.goto('/after?match=demo-m2');
+  await expect(page.getByText('No setup or standing spot was repeated in 3 or more rounds of a half in this match.')).toBeVisible();
   await page.goto('/after?match=demo-m3');
-  await page.getByRole('tab', { name: 'Overtime' }).click();
-  await expect(page.locator('.tl-head')).toHaveCount(2);
-  await page.goto('/after?match=demo-m4');
-  await expect(page.locator('.tl-cell.flag').first()).toBeVisible();
-  expect(await page.locator('.tl-cell.flag').count()).toBeGreaterThan(10);
-
-  // cost column off by default, on with the demo toggle
-  await page.goto('/after');
-  await expect(page.getByText(/cost test has not passed/i)).toBeVisible();
-  await page.goto('/after?cost=1');
-  await expect(page.getByText(/PLACEHOLDER NUMBERS/)).toBeVisible();
+  await expect(page.locator('.ladder-break', { hasText: 'Overtime' })).toBeVisible();
+  await expect(page.locator('.rung[data-r="25"]')).toBeVisible();
 
   // Methodology + track record
   await nav(page, "Method").click();
