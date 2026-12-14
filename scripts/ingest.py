@@ -52,22 +52,8 @@ def bucket(t):
     if t < 40: return 't20_40'
     return 't40p'
 
-# ability id -> category (abilities not listed here are movement / ultimates / damage and are not mapped)
-CAT = {}
-for c, ids in {
-    # every ability of every sentinel agent (Cypher, Killjoy, Sage, Chamber, Deadlock, Vyse, Veto)
-    'sentinel': ('trapwire spycam cyber-cage neural-theft  alarmbot turret nanoswarm lockdown  barrier-orb slow-orb healing-orb resurrection  '
-                 'trademark rendezvous headhunter tour-de-force  sonic-sensor barrier-mesh gravnet annihilation  razorvine arc-rose shear steel-garden  '
-                 'crosscut chokehold interceptor evolution'),
-    'recon': 'recon-bolt owl-drone haunt prowler stealth-drone zero-point trailblazer boom-bot relay-bolt wingman meddle',
-    'smoke': 'dark-cover sky-smoke toxic-screen poison-cloud nebula-dissipate cove high-tide cascade ruse fast-lane regrowth',
-    'mollie': 'incendiary snake-bite hot-hands blaze paint-shells frag-ment mosh-pit aftershock shock-bolt',
-    'flash': 'flashpoint flash-drive blindside curveball guiding-light dizzy paranoia undercut leer nova-pulse seekers',
-}.items():
-    for a in ids.split(): CAT[a] = c
-# sentinel abilities fired at the moment rather than placed and left; every other sentinel ability is a setup
-SENTINEL_USED = set('neural-theft healing-orb resurrection headhunter tour-de-force annihilation steel-garden evolution'.split())
-def use_of(ability): return 'used' if ability.lower().replace(' ', '-') in SENTINEL_USED else 'setup'  # accepts 'neural-theft' or 'Neural Theft'
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I leaves the script's folder off the path
+from ingest_rules import CAT, SENTINEL_USED, use_of, pick_cast, position_or_none, load_repo_callouts  # noqa: E402
 CAT_NAME = {'sentinel': 'Sentinel', 'recon': 'Recon', 'smoke': 'Smoke', 'mollie': 'Molly', 'flash': 'Flash'}
 SITES_PER_MAP = {'haven': 3, 'lotus': 3}
 
@@ -82,8 +68,9 @@ def load_vapi():
     for mp in json.loads(f.read_text(encoding='utf-8'))['data']:
         if not mp.get('callouts') or mp.get('xMultiplier') is None: continue
         t = (mp['xMultiplier'], mp['yMultiplier'], mp['xScalarToAdd'], mp['yScalarToAdd'])
-        calls = [(c['location']['y'] * t[0] + t[2], c['location']['x'] * t[1] + t[3], c['superRegionName'], f"{c['superRegionName']} {c['regionName']}")
-                 for c in mp['callouts']]
+        calls = load_repo_callouts(mp['displayName'].lower().replace(' ', '-')) or [
+            (c['location']['y'] * t[0] + t[2], c['location']['x'] * t[1] + t[3], c['superRegionName'], f"{c['superRegionName']} {c['regionName']}")
+            for c in mp['callouts']]  # repo files first, so spot names and map tape labels always agree
         VAPI[mp['displayName'].lower()] = {'t': t, 'image': mp['displayIcon'], 'callouts': calls,
                                            'sites': sorted({c[2] for c in calls if len(c[2]) == 1})}
 try:
@@ -612,20 +599,16 @@ for si, s in enumerate(c9_series):
             dead_by20 = set()
             for k in d['kills']:
                 vp = k['vp']
-                if vp:
-                    x, y = norm(m, vp[0], vp[1])
-                else:
-                    x = y = 0.5
+                vxy = position_or_none(norm(m, vp[0], vp[1]) if vp else None)
                 kp = k.get('kp')
-                kills.append({'killer': k['killer'], 'victim': k['victim'], 'x': r3(x), 'y': r3(y), 't': r2(k['t']), 'weapon': weapon_name(k['weapon']),
+                kills.append({'killer': k['killer'], 'victim': k['victim'], 'x': r3(vxy[0]) if vxy else None, 'y': r3(vxy[1]) if vxy else None, 't': r2(k['t']), 'weapon': weapon_name(k['weapon']),
                               **({'kx': r3(norm(m, kp[0], kp[1])[0]), 'ky': r3(norm(m, kp[0], kp[1])[1])} if kp else {})})
                 if k['t'] < 20: dead_by20.add(k['victim'])
             positions = []
             for p in players:
                 pp = d['pos'].get(p['id'])
-                if pp: x, y = norm(m, pp[0], pp[1])
-                else: x = y = 0.5
-                positions.append({'player': p['id'], 'x': r3(x), 'y': r3(y), 'alive': p['id'] not in dead_by20})
+                xy = position_or_none(norm(m, pp[0], pp[1]) if pp else None)
+                positions.append({'player': p['id'], 'x': r3(xy[0]) if xy else None, 'y': r3(xy[1]) if xy else None, 'alive': p['id'] not in dead_by20})
             rc = []
             for c in sorted(cs.get(n, ()), key=lambda c: c['t']):
                 rc.append({'player': c['pid'], 'ability': c['ability'], 'category': c['cat'], 'use': use_of(c['ability']) if c['cat'] == 'sentinel' else None, 'x': r3(c['x']), 'y': r3(c['y']), 't': r2(c['t'])})
@@ -647,15 +630,11 @@ for si, s in enumerate(c9_series):
         cast_first = {}
         for r in rounds:
             for pl in home_players:
-                best = None
-                for c in r['casts']:
-                    if c['player'] == pl['id'] and c['category'] == 'sentinel':
-                        pr = {'sentinel': 0, 'recon': 1, 'smoke': 2, 'flash': 3, 'mollie': 4}[c['category']]
-                        if best is None or pr < best[0]: best = (pr, c)
-                if best: cast_first[(r['n'], pl['id'])] = ('utility', f"u-{best[1]['category']}-{cell(best[1]['x'], best[1]['y'], m)}", best[1]['x'], best[1]['y'], f"{CAT_NAME[best[1]['category']]} {cell(best[1]['x'], best[1]['y'], m)}")
+                c = pick_cast(r['casts'], pl['id'])  # first sentinel setup; used abilities never count
+                if c: cast_first[(r['n'], pl['id'])] = ('utility', f"u-sentinel-{cell(c['x'], c['y'], m)}", c['x'], c['y'], f"Sentinel {cell(c['x'], c['y'], m)}")
                 else:
                     ps = next((p for p in r['positions'] if p['player'] == pl['id']), None)
-                    if ps and not (ps['x'] == 0.5 and ps['y'] == 0.5):
+                    if ps and ps['x'] is not None:
                         cast_first[(r['n'], pl['id'])] = ('position', f"p-{cell(ps['x'], ps['y'], m)}", ps['x'], ps['y'], f"Position {cell(ps['x'], ps['y'], m)}")
         spotdefs = {}
         timeline = {}
