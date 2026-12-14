@@ -34,5 +34,5 @@ function localData(): Plugin {
 export default defineConfig({
   plugins: [react(), localData()],
   server: { port: 5173 },
-  test: { include: ['tests/**/*.test.ts'], environment: 'node' },
+  test: { include: ['tests/**/*.test.{ts,tsx}'], environment: 'node' },
 });
