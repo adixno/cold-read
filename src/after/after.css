@@ -84,7 +84,6 @@
 .meta b { font-weight: 600; } .meta .won { color: var(--ally); } .meta .lost { color: var(--enemy); }
 .board-msg { padding: 32px; }
 .skeleton .sk-row { height: 25px; margin-bottom: 2px; background: var(--s1); }
-.skeleton .sk-title { height: 40px; width: 70%; background: var(--s1); margin-bottom: 24px; }
 .skeleton .sk-finding { height: 64px; background: var(--s1); margin-bottom: 4px; }
 @media (max-width: 699px) { .board-title { font-size: 32px; } .maphead { flex-direction: column; gap: 2px; } }
 

@@ -28,7 +28,9 @@ export function Ladder({ rounds, selected, onSelect, marks }: {
   const ref = useRef<HTMLDivElement>(null);
   const ns = rounds.map((r) => r.n);
   const onKey = (e: KeyboardEvent) => {
-    const n = nextRound(ns, selected, e.key);
+    // step from the focused rung, not `selected`: focus moves at once, the selection only after the URL re-renders
+    const from = Number((e.target as HTMLElement).closest<HTMLElement>('[data-r]')?.dataset.r ?? selected);
+    const n = nextRound(ns, from, e.key);
     if (n === null) return;
     e.preventDefault();
     onSelect(n, 'key');

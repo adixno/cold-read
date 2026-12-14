@@ -13,7 +13,7 @@ import { FindingList, VISIBLE } from '../after/FindingList';
 import { FindingView } from '../after/FindingView';
 import { RoundPanel } from '../after/RoundPanel';
 import { RoundView } from '../after/RoundView';
-import { roundEvents } from '../after/model';
+import { findingRing, roundEvents } from '../after/model';
 import { SHORTCUTS_KEY, shortcutFor } from '../after/shortcuts';
 import { useReplay } from '../after/useReplay';
 
@@ -64,8 +64,8 @@ export default function AfterMatch() {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  if (!info) return <div className="board-msg"><p>No matches available.</p></div>;
-  if (error) return <div className="board-msg"><ErrorBox message={error} onRetry={retry} /></div>;
+  if (!info) return <div className="board-msg"><h1 className="cond board-title">{TITLE}</h1><p>No matches available.</p></div>;
+  if (error) return <div className="board-msg"><h1 className="cond board-title">{TITLE}</h1><ErrorBox message={error} onRetry={retry} /></div>;
   if (loading || !data) return <AfterSkeleton />;
 
   const opp = index.opponents.find((o) => o.id === info.opponentId);
@@ -89,14 +89,14 @@ export default function AfterMatch() {
           <MapCanvas mapId={info.mapId} hotCallout={finding?.spot ?? null} showAllCallouts={showCallouts}>
             {view === 'finding' && finding && player
               ? <FindingView key={`${fi}-${animateKey}`} finding={finding} player={player} animate={animate} />
-              : <RoundView match={data} round={round} events={events} current={replay.playing ? replay.current : -1} />}
+              : <RoundView match={data} round={round} events={events} current={replay.playing ? replay.current : -1} ring={finding?.rounds.includes(round) ? findingRing(finding.points) : undefined} />}
           </MapCanvas>
         </>
       }
       column={<Ladder rounds={data.rounds.map((r) => ({ n: r.n, won: r.winner === 'home', side: r.homeSide, half: r.half }))} selected={round} onSelect={(n) => pickRound(n)} marks={marks} />}
       side={
         <>
-          <h1 className="cond board-title">Where we got readable</h1>
+          <h1 className="cond board-title">{TITLE}</h1>
           <p className="meta">{index.maps.find((m) => m.id === info.mapId)?.name ?? info.mapId}, {fmtDate(info.date)} · <b className={won ? 'won' : 'lost'}>{won ? 'Won' : 'Lost'} {info.scoreHome}–{info.scoreAway}</b> vs {opp?.name ?? 'opponent'} · {startSide}</p>
           <FindingList findings={findings} players={data.players} selected={view === 'finding' ? fi : -1} showAll={showAll} onSelect={pickFinding} onShowAll={() => setShowAll(true)} />
         </>
@@ -106,13 +106,15 @@ export default function AfterMatch() {
   );
 }
 
+const TITLE = 'Where we got readable';
+
 /** Still shapes of the board while the match loads (no shimmer). */
 function AfterSkeleton() {
   return (
     <div className="board skeleton" role="status" aria-label="Loading the match">
       <section className="board-map"><div className="mapcanvas" /></section>
       <section className="board-col">{Array.from({ length: 12 }, (_, i) => <div key={i} className="sk-row" />)}</section>
-      <section className="board-side"><div className="sk-title" />{Array.from({ length: 3 }, (_, i) => <div key={i} className="sk-finding" />)}</section>
+      <section className="board-side"><h1 className="cond board-title">{TITLE}</h1>{Array.from({ length: 3 }, (_, i) => <div key={i} className="sk-finding" />)}</section>
     </div>
   );
 }

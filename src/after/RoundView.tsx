@@ -1,14 +1,17 @@
 import './after.css';
 import type { MatchFile } from '../types';
 import { Portrait } from '../board/Portrait';
+import { Ring } from '../board/Ring';
+import { useMapSize } from '../board/MapCanvas';
 import type { ReplayEvent } from './model';
 
 /**
  * One round on the map (design doc §7.1): every player at their last known position by about 20 s (unknown positions
  * are not drawn), sentinel setups as diamonds and kills as an X with a dashed line from the killer. During a replay
- * (`current` >= 0) events appear in order, the actor is enlarged and killer and victim move to where the kill happened.
+ * (`current` >= 0) events appear in order, the actor is enlarged and killer and victim move to where the kill happened. `ring`: the selected finding's ring, when this round counts in it.
  */
-export function RoundView({ match, round, events, current }: { match: MatchFile; round: number; events: ReplayEvent[]; current: number }) {
+export function RoundView({ match, round, events, current, ring }: { match: MatchFile; round: number; events: ReplayEvent[]; current: number; ring?: { cx: number; cy: number; r: number } }) {
+  const size = useMapSize();
   const r = match.rounds.find((x) => x.n === round);
   if (!r) return null;
   const upTo = current < 0 ? events.length - 1 : current;
@@ -26,6 +29,7 @@ export function RoundView({ match, round, events, current }: { match: MatchFile;
   const team = (id?: string) => match.players.find((p) => p.id === id)?.team;
   return (
     <div className="roundview">
+      {ring && size > 0 && <Ring cx={ring.cx} cy={ring.cy} r={ring.r} mapPx={size} animate={false} />}
       <svg className="kill-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         {shown.map((e, k) => e.kind === 'kill' && e.kx != null && e.ky != null && e.x !== null && e.y !== null ? (
           <line key={k} x1={e.kx * 100} y1={e.ky * 100} x2={e.x * 100} y2={e.y * 100} className={team(e.actor) === 'home' ? 'ally' : 'enemy'} vectorEffect="non-scaling-stroke" />
