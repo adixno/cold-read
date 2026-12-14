@@ -14,7 +14,7 @@ test('demo walkthrough', async ({ page }) => {
 
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Cold Read', level: 1 })).toBeVisible();
-  await expect(page.getByText('DEMO DATA').first()).toBeVisible();
+  await expect(page.getByText("Demo data", { exact: true }).first()).toBeVisible();
   await expect(page.locator('main').getByText('51%')).toHaveCount(0); // headline stat removed from home
   await expect(page.locator('main .logo-svg').first()).toBeVisible(); // team crests
 
@@ -78,7 +78,7 @@ test('demo walkthrough', async ({ page }) => {
   await expect(page.locator('.report-page')).toHaveCount(3);
 
   // After match
-  await nav(page, 'After match').click();
+  await nav(page, 'After the match').click();
   await expect(page.getByRole('heading', { name: /After match/ })).toBeVisible();
   await expect(page.locator('.tl-cell.flag')).not.toHaveCount(0);
   await page.locator('.tl-cell.flag').first().click();
@@ -117,7 +117,7 @@ test('demo walkthrough', async ({ page }) => {
   await expect(page.getByText(/PLACEHOLDER NUMBERS/)).toBeVisible();
 
   // Methodology + track record
-  await nav(page, 'Methodology').click();
+  await nav(page, "Method").click();
   await expect(page.getByText('+3.2 pts').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Tested and dropped' })).toBeVisible();
   await expect(page.locator('figure.chart').first()).toBeVisible();

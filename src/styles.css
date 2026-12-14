@@ -20,24 +20,21 @@ a { color: var(--accent); }
 
 /* shell */
 .shell { display: block; min-height: 100svh; }
-/* Interim top bar until the Tactical board layout (plan task 6). */
-.hud { display: flex; align-items: center; gap: 24px; min-height: 52px; padding: 0 32px; border-bottom: 1px solid var(--rule); }
-.hud .brand { margin: 0; white-space: nowrap; font-stretch: 75%; letter-spacing: .01em; }
-.hud .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
-.hud .nav { padding: 6px 10px; white-space: nowrap; }
-.hud .topright { margin-left: auto; display: flex; gap: 8px; align-items: center; }
-.sidebar { background: var(--s1); border-right: 1px solid var(--line); padding: 16px 12px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; }
+/* Top bar (design doc §7): 52 px, product mark, page links, picker, data note. */
+.topbar { display: flex; align-items: center; gap: 24px; min-height: 52px; padding: 0 32px; border-bottom: 1px solid var(--rule); flex-wrap: wrap; }
+.topbar .mark { display: flex; align-items: center; gap: 8px; color: var(--t1); text-decoration: none; font-weight: 700; font-size: 20px; letter-spacing: .01em; white-space: nowrap; }
+.topbar .tabs { display: flex; gap: 20px; flex-wrap: wrap; }
+.topbar .nav { padding: 4px 0; border-radius: 0; border-bottom: 2px solid transparent; color: var(--t3); background: none; white-space: nowrap; font-size: 14px; }
+.topbar .nav:hover { background: none; color: var(--t1); }
+.topbar .nav.active { color: var(--t1); border-bottom-color: var(--t1); background: none; font-weight: 500; }
+.topbar .pickers { display: flex; gap: 12px; align-items: center; margin-left: auto; }
+.topbar .source { color: var(--t3); font-size: 13px; font-weight: 500; white-space: nowrap; }
+@media (max-width: 699px) { .topbar { padding: 8px 16px; gap: 12px 16px; } .topbar .pickers { margin-left: 0; width: 100%; } }
 .brand { font-weight: 700; font-size: 1.15rem; margin: 4px 8px 18px; display: flex; gap: 8px; align-items: center; }
 .logo { color: var(--accent); font-size: 1.4rem; }
-.sidebar nav { display: flex; flex-direction: column; gap: 2px; }
 .nav { padding: 9px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 0.93rem; }
 .nav:hover { background: var(--s2); }
 .nav.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.side-foot { margin-top: auto; padding: 8px; }
-.main-col { min-width: 0; }
-.demo-banner { background: rgba(242,201,76,.10); border-bottom: 1px solid rgba(242,201,76,.35); color: var(--read); font-size: 0.8rem; padding: 6px 20px; }
-.topbar { display: flex; justify-content: space-between; align-items: center; padding: 8px 20px; border-bottom: 1px solid var(--line); background: var(--s1); }
-.crumb { font-weight: 600; color: var(--muted); font-size: 0.9rem; }
 .demo-menu { position: relative; font-size: 0.85rem; }
 .demo-menu summary { cursor: pointer; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; list-style: none; }
 .demo-menu .menu { position: absolute; right: 0; top: 34px; background: var(--s1); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.12); padding: 6px; display: flex; flex-direction: column; z-index: 30; min-width: 220px; }
@@ -244,9 +241,6 @@ label.inline { font-size: 0.88rem; }
 
 @media (max-width: 1050px) {
   .shell { grid-template-columns: 1fr; }
-  .sidebar { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; }
-  .sidebar nav { flex-direction: row; flex-wrap: wrap; }
-  .side-foot { display: none; }
   .controls, .split, .split.even, .minimap-split, .findings, .homecards { grid-template-columns: 1fr; }
   .statrow { grid-template-columns: repeat(2, 1fr); }
   .maps-both { grid-template-columns: 1fr; }
@@ -273,7 +267,6 @@ label.inline { font-size: 0.88rem; }
 .logo-svg { flex: none; }
 .opt { display: flex; align-items: center; gap: 8px; }
 .opt .tag { margin-left: auto; }
-.topbar { gap: 12px; flex-wrap: wrap; }
 .topsel { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
 .topright { display: flex; gap: 8px; align-items: center; }
 .topsel select { max-width: 220px; }
