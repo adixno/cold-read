@@ -1,0 +1,61 @@
+/* Cold Read design tokens (design doc §6). One warm-neutral hue for every surface and text colour;
+   team colours and the readable yellow carry meaning only. */
+:root {
+  color-scheme: dark;
+
+  --bg: #121110;
+  --s1: #191816;
+  --s2: #201f1c;
+  --s3: #2a2825;
+  --rule: rgba(236, 232, 225, 0.09);
+
+  --t1: #ece8e1;
+  --t2: #b9b4ab;
+  --t3: #8f8a83; /* text only on --bg and --s1 */
+
+  --ally: #35c6b8;
+  --enemy: #f0525c;
+  --read: #f2c94c; /* one meaning: an opponent could read this */
+  --read-shadow: rgba(90, 64, 0, 0.55); /* shadows take the hue they sit on */
+
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --cut: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+  --font: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+
+  /* Older names used by pages not yet redesigned, pointed at the new palette. */
+  --panel: var(--s1);
+  --ink: var(--t1);
+  --muted: var(--t2);
+  --line: var(--rule);
+  --accent: var(--t1);
+  --accent-soft: var(--s2);
+  --habit: var(--read);
+  --standard: var(--t2);
+  --few: var(--t3);
+  --home: var(--ally);
+  --away: var(--enemy);
+  --flag-u: var(--read);
+  --flag-p: var(--read);
+  --radius: 0px;
+
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+  color: var(--t1);
+  background: var(--bg);
+  caret-color: var(--read);
+  scrollbar-color: var(--s3) transparent;
+}
+
+::selection { background: rgba(242, 201, 76, 0.28); color: var(--t1); }
+:focus-visible { outline: 2px solid var(--t1); outline-offset: 3px; }
+
+/* Condensed width for numbers, round numbers, map labels and page titles. */
+.cond { font-stretch: 75%; }
+/* The corner cut marks the selected or active thing and primary buttons only. */
+.cut { clip-path: var(--cut); }
+
+button, .btn { white-space: nowrap; font-family: inherit; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
