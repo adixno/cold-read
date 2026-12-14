@@ -68,7 +68,7 @@ export function FindingView({ finding, player, animate }: { finding: Finding; pl
       })}
       <span ref={who} className={`who${landed > 0 && boxAt ? ' in' : ''}`} style={boxAt ?? { left: 0, top: 0 }}>
         <Portrait agent={player.agent} name={player.name} team={player.team} size={34} />
-        <span><b className="cond"><span className="cn">{counted}</span><small> of {finding.of}</small></b><span className="where">rounds at {finding.spot}</span></span>
+        <span><b className="cond"><span className="cn"><span key={counted} className={animate ? 'roll' : undefined}>{counted}</span></span><small> of {finding.of}</small></b><span className="where">rounds at {finding.spot}</span></span>
       </span>
     </div>
   );

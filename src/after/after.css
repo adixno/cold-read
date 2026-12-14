@@ -67,6 +67,11 @@
 .swap { display: inline-flex; align-items: center; gap: 8px; transition: transform 120ms var(--ease); }
 .swap-in { display: inline-block; animation: swap-in 160ms var(--ease); }
 @keyframes swap-in { from { opacity: 0; transform: translateY(4px); } }
+/* number roll (design doc §6 micro-interactions): each new count rises into place */
+.who .cn { display: inline-block; overflow: hidden; vertical-align: bottom; }
+.who .cn .roll { display: inline-block; animation: roll 200ms var(--ease); }
+@keyframes roll { from { opacity: 0; transform: translateY(60%); } }
+@media (prefers-reduced-motion: reduce) { .who .cn .roll { animation: none; } }
 .glyph.play { width: 0; height: 0; border-left: 8px solid currentColor; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
 .glyph.stop { width: 9px; height: 9px; background: currentColor; }
 .check path { fill: none; stroke: var(--ally); stroke-width: 2; stroke-dasharray: 14; stroke-dashoffset: 14; animation: draw 220ms var(--ease) forwards; }

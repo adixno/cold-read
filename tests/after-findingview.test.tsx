@@ -23,7 +23,7 @@ describe('FindingView', () => {
     for (const r of [1, 3, 4, 5]) expect(html).toContain(`>${r}</span>`);
   });
   it('labels the cluster with the same count as the finding', () => {
-    expect(html).toMatch(/class="cn">3</);
+    expect(html).toMatch(/class="cn"><span>3<\/span>/);
     expect(html).toContain('of 12');
     expect(html).toContain('rounds at C Lobby');
   });
