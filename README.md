@@ -49,4 +49,13 @@ The app can run on the hackathon GRID data instead of the fabricated demo data. 
 3. `npm run dev`. The dev and preview servers serve that folder at `/local/`, and the app uses it automatically. The banner then reads "GRID DATA (local only)". `npm run build` never copies it into `dist/`.
 4. Demo menu → "Switch to fabricated demo data" (or `?data=demo`) goes back to the demo set. The e2e tests set `COLD_READ_DEMO=1` so they always run on demo data.
 
-What the ingest derives: spots are clusters of ability-cast positions (supplement) per opponent, map, side and utility category; league rows come from every other team's rounds; sides, rounds, kills, Operator holders and spike plants come from the GRID feeds; the After match view is every Cloud9 map in scope; the track record rebuilds each opponent's habits from earlier games only. Maps have no official minimap in the data, so the map panel shows a lettered reference grid (A–J, 1–10). Site names are not in the data either: plant locations are clustered into S1, S2 (S3 on Haven and Lotus).
+What the ingest derives: spots are clusters of ability-cast positions (supplement) per opponent, map, side and utility category; league rows come from every other team's rounds; sides, rounds, kills, Operator holders and spike plants come from the GRID feeds; the After match view is every Cloud9 map in scope; the track record rebuilds each opponent's habits from earlier games only. Maps use the official valorant-api minimaps and callouts. Site names are not in the GRID data: plant locations are clustered into S1, S2 (S3 on Haven and Lotus).
+
+### Map data (valorant-api only, safe to commit)
+
+`scripts/map-floor.py` writes `src/data/maps/{map}.json` (callouts, a 128 × 128 floor mask) and `public/maps/{map}.png` for every competitive map, plus `src/data/agents.json` (agent portraits). Callouts that valorant-api places just off the floor are moved onto it (at most 24 px on the 1024 px image); callouts further off are kept in place and listed in `offFloor`, because that usually means the map's coordinates are off. Re-run when valorant-api changes:
+
+```bash
+pip install pillow
+python3 -I scripts/map-floor.py
+```
