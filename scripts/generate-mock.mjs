@@ -2,6 +2,7 @@
 // Run: npm run mock
 import fs from 'node:fs';
 import path from 'node:path';
+import { jitterOnFloor, loadMap } from './floor.mjs';
 
 const OUT = path.resolve('public/data');
 fs.rmSync(path.join(OUT, 'scouting'), { recursive: true, force: true });
@@ -273,31 +274,23 @@ const HOME = [
   { id: 'h5', name: 'Eli', agent: 'Killjoy', kind: 'utility' },
 ];
 
-function matchSpots(map) {
-  const pos = [];
-  const util = [];
-  for (const z of map.sites) {
-    const x = zoneX(map, z);
-    pos.push({ id: `p-${z}-anchor`, name: `${z} anchor`, x: r3(x - 0.02), y: 0.17 });
-    pos.push({ id: `p-${z}-lane`, name: `${z} lane`, x: r3(x - 0.05), y: 0.46 });
-    pos.push({ id: `p-${z}-entry`, name: `${z} entry`, x: r3(x + 0.03), y: 0.31 });
-    util.push({ id: `u-${z}-lane-trip`, name: `${z} lane trip`, x: r3(x - 0.03), y: 0.42 });
-    util.push({ id: `u-${z}-entry-trip`, name: `${z} entry trip`, x, y: 0.3 });
-    util.push({ id: `u-${z}-alarmbot`, name: `${z} alarmbot`, x: r3(x + 0.05), y: 0.2 });
-  }
-  pos.push({ id: 'p-mid', name: 'Mid connector', x: 0.5, y: 0.62 });
-  return { pos, util };
+/** Spots are the map's real callouts (src/data/maps), split by which side's half of the map they are on. */
+function matchSpots(md) {
+  const spot = (c, kind) => (kind === 'utility'
+    ? { id: `u-sentinel-${c.name}`, name: `Sentinel ${c.name}`, x: c.x, y: c.y }
+    : { id: `p-${c.name}`, name: `Position ${c.name}`, x: c.x, y: c.y });
+  const pool = (side, kind) => (side === 'attack' ? md.attackSide : md.defenceSide).map((c) => spot(c, kind)).sort((a, b) => a.name.localeCompare(b.name));
+  const all = [...md.attackSide, ...md.defenceSide];
+  return { pool, allSpots: [...all.map((c) => spot(c, 'position')), ...all.map((c) => spot(c, 'utility'))] };
 }
 
+/** One spot per round. Only a locked spot reaches 3+ uses in the half; every other spot is used at most twice. */
 function halfSequence(pool, H, rnd, lockedSpot, lockedRounds, halfStart) {
-  if (lockedSpot) {
-    const others = pool.filter((s) => s !== lockedSpot).slice(0, 3);
-    let k = 0;
-    return Array.from({ length: H }, (_, i) => (lockedRounds.includes(halfStart + i) ? lockedSpot : others[k++ % others.length]));
-  }
-  const cyc = [];
-  while (cyc.length < H) cyc.push(...shuffle(pool, rnd));
-  return cyc.slice(0, H);
+  const others = shuffle(pool.filter((x) => x !== lockedSpot), rnd);
+  const free = Array.from({ length: H }, (_, i) => halfStart + i).filter((n) => !(lockedSpot && lockedRounds.includes(n)));
+  if (others.length * 2 < free.length) throw new Error(`pool of ${others.length} spots is too small for ${free.length} rounds`);
+  let k = 0;
+  return Array.from({ length: H }, (_, i) => (lockedSpot && lockedRounds.includes(halfStart + i) ? lockedSpot : others[k++ % others.length]));
 }
 
 const halfOf = (n) => (n <= 12 ? 1 : n <= 24 ? 2 : 3);
@@ -313,10 +306,11 @@ const awayCast = (agent) => {
 
 function buildMatch(cfg) {
   const map = MAPS.find((m) => m.id === cfg.mapId);
+  const md = loadMap(cfg.mapId);
   const opp = OPPS.find((o) => o.id === cfg.oppId);
   const rnd = mulberry32(hash(cfg.id));
-  const { pos, util } = matchSpots(map);
-  const byName = Object.fromEntries([...pos, ...util].map((s) => [s.name, s]));
+  const { pool, allSpots } = matchSpots(md);
+  const sideOf = (half, n) => ((half === 1 ? cfg.homeAttacksFirst : half === 2 ? !cfg.homeAttacksFirst : n % 2 === 1 ? cfg.homeAttacksFirst : !cfg.homeAttacksFirst) ? 'attack' : 'defence');
   const nRounds = cfg.scoreHome + cfg.scoreAway;
   const away = opp.roster.map(([name, agent], i) => ({ id: `a${i + 1}`, name, agent, team: 'away' }));
   const players = [...HOME.map((p) => ({ id: p.id, name: p.name, agent: p.agent, team: 'home' })), ...away];
@@ -327,15 +321,18 @@ function buildMatch(cfg) {
 
   const seq = {};
   for (const p of HOME) {
-    const all = p.kind === 'utility' ? util : pos;
     seq[p.id] = [];
     for (const h of segs) {
       const H = h.end - h.start + 1;
-      const pool = shuffle(all, rnd).slice(0, 4).map((s) => s.name);
+      if (h.half === 3) { // overtime: sides swap every round
+        for (let n = h.start; n <= h.end; n++) { const ps = pool(sideOf(3, n), p.kind); seq[p.id].push(ps[Math.floor(rnd() * ps.length)].id); }
+        continue;
+      }
+      const ids = pool(sideOf(h.half, h.start), p.kind).map((x) => x.id);
       const lock = (cfg.locks ?? []).find((l) => l.player === p.id && l.half === h.half);
-      if (lock && !pool.includes(lock.spot)) pool[0] = lock.spot;
-      const s = halfSequence(pool, H, rnd, lock?.spot, lock?.rounds ?? [], h.start);
-      seq[p.id].push(...s.map((n) => byName[n].id));
+      const lockId = lock && (p.kind === 'utility' ? `u-sentinel-${lock.spot}` : `p-${lock.spot}`);
+      if (lock && !ids.includes(lockId)) throw new Error(`${cfg.id}: ${lock.spot} is not on the ${sideOf(h.half, h.start)} side of ${cfg.mapId}`);
+      seq[p.id].push(...halfSequence(ids, H, rnd, lockId, lock?.rounds ?? [], h.start));
     }
   }
 
@@ -363,27 +360,22 @@ function buildMatch(cfg) {
     if (n - 25 < needed) homeWins.add(n - 1);
   }
 
-  const allSpots = [...pos, ...util];
   const spotXY = Object.fromEntries(allSpots.map((s) => [s.id, s]));
-  const jit = (v, a = 0.025) => r3(Math.min(0.97, Math.max(0.03, v + (rnd() - 0.5) * a * 2)));
+  const near = (x, y, sigma = 0.012) => jitterOnFloor(md, x, y, rnd, sigma);
+  const anywhere = (side) => { const ps = pool(side, 'position'); const q = ps[Math.floor(rnd() * ps.length)]; return near(q.x, q.y, 0.015); };
 
   const rounds = [];
   for (let n = 1; n <= nRounds; n++) {
     const half = halfOf(n);
-    const homeSide = (half === 1 ? cfg.homeAttacksFirst : half === 2 ? !cfg.homeAttacksFirst : n % 2 === 1 ? cfg.homeAttacksFirst : !cfg.homeAttacksFirst) ? 'attack' : 'defence';
+    const homeSide = sideOf(half, n);
+    const awaySide = homeSide === 'attack' ? 'defence' : 'attack';
     const winner = homeWins.has(n - 1) ? 'home' : 'away';
     const posOf = {};
     for (const p of HOME) {
       const s = spotXY[timeline[p.id][n - 1].spot];
-      posOf[p.id] = p.kind === 'position' ? { x: jit(s.x, 0.012), y: jit(s.y, 0.012) } : (() => {
-        const q = pos[Math.floor(rnd() * pos.length)];
-        return { x: jit(q.x), y: jit(q.y) };
-      })();
+      posOf[p.id] = p.kind === 'position' ? near(s.x, s.y) : anywhere(homeSide);
     }
-    for (const a of away) {
-      const q = pos[Math.floor(rnd() * pos.length)];
-      posOf[a.id] = { x: jit(q.x), y: jit(q.y) };
-    }
+    for (const a of away) posOf[a.id] = anywhere(awaySide);
 
     const operator = {
       home: rnd() < 0.55 ? HOME[Math.floor(rnd() * 5)].id : null,
@@ -412,7 +404,7 @@ function buildMatch(cfg) {
       victims.splice(vi, 1);
       const isOp = killer === operator.home || killer === operator.away;
       kills.push({
-        killer, victim, x: jit(posOf[victim].x, 0.03), y: jit(posOf[victim].y, 0.03), kx: posOf[killer].x, ky: posOf[killer].y, t: r2(t),
+        killer, victim, ...near(posOf[victim].x, posOf[victim].y, 0.02), kx: posOf[killer].x, ky: posOf[killer].y, t: r2(t),
         weapon: isOp && rnd() < 0.7 ? 'Operator' : WEAPONS[Math.floor(rnd() * WEAPONS.length)],
       });
       t += 5 + rnd() * 12;
@@ -422,10 +414,8 @@ function buildMatch(cfg) {
     if (planted) {
       const attackerIds = attackersAreHome ? HOME.map((p) => p.id) : away.map((p) => p.id);
       const z = map.sites[Math.floor(rnd() * map.sites.length)];
-      spike = {
-        site: z, by: attackerIds[Math.floor(rnd() * 5)], t: r2(50 + rnd() * 35),
-        x: r3(zoneX(map, z)), y: r3(0.15 + rnd() * 0.06), outcome: spikeOutcome,
-      };
+      const site = md.callouts.find((c) => c.name === `${z} Site`);
+      spike = { site: z, by: attackerIds[Math.floor(rnd() * 5)], t: r2(50 + rnd() * 35), ...near(site.x, site.y, 0.01), outcome: spikeOutcome };
     }
     const endReason = spikeOutcome ?? 'elimination';
 
@@ -437,15 +427,15 @@ function buildMatch(cfg) {
       const [ability, category] = homeCast[p.agent];
       if (p.kind === 'utility') {
         const s = spotXY[timeline[p.id][n - 1].spot];
-        casts.push({ player: p.id, ability, category, x: s.x, y: s.y, t: r2(3 + rnd() * 8) });
+        casts.push({ player: p.id, ability, category, use: 'setup', ...near(s.x, s.y), t: r2(-25 + rnd() * 20) });
       } else if (rnd() < 0.8) {
-        casts.push({ player: p.id, ability, category, x: jit(posOf[p.id].x, 0.03), y: jit(posOf[p.id].y, 0.03), t: r2(10 + rnd() * 30) });
+        casts.push({ player: p.id, ability, category, ...(category === 'sentinel' ? { use: 'setup' } : {}), ...near(posOf[p.id].x, posOf[p.id].y, 0.02), t: r2(10 + rnd() * 30) });
       }
     }
     for (const a of away) {
       if (rnd() < 0.6) {
         const [ability, category] = awayCast(a.agent);
-        casts.push({ player: a.id, ability, category, x: jit(posOf[a.id].x, 0.03), y: jit(posOf[a.id].y, 0.03), t: r2(6 + rnd() * 35) });
+        casts.push({ player: a.id, ability, category, ...(category === 'sentinel' ? { use: 'setup' } : {}), ...near(posOf[a.id].x, posOf[a.id].y, 0.02), t: r2(6 + rnd() * 35) });
       }
     }
     casts.sort((x, y) => x.t - y.t);
@@ -476,9 +466,9 @@ const MATCH_CFGS = [
     id: 'demo-m1', oppId: 'alpha', mapId: 'haven', date: '2026-11-14', scoreHome: 13, scoreAway: 11, homeAttacksFirst: true,
     note: 'Win with three flagged players (utility and position) across both halves.',
     locks: [
-      { player: 'h5', half: 1, spot: 'A alarmbot', rounds: [2, 3, 4, 5, 7, 8] },
-      { player: 'h1', half: 2, spot: 'C lane trip', rounds: [13, 14, 15, 16, 17, 19] },
-      { player: 'h2', half: 2, spot: 'B lane', rounds: [14, 15, 16, 17, 18, 20] },
+      { player: 'h5', half: 1, spot: 'C Lobby', rounds: [2, 3, 4, 5, 7, 8] },
+      { player: 'h1', half: 2, spot: 'C Link', rounds: [13, 14, 15, 16, 17, 19] },
+      { player: 'h2', half: 2, spot: 'B Site', rounds: [14, 15, 16, 17, 18, 20] },
     ],
   },
   { id: 'demo-m2', oppId: 'bravo', mapId: 'bind', date: '2026-11-21', scoreHome: 13, scoreAway: 9, homeAttacksFirst: false,
@@ -487,28 +477,28 @@ const MATCH_CFGS = [
     id: 'demo-m3', oppId: 'charlie', mapId: 'ascent', date: '2026-11-28', scoreHome: 14, scoreAway: 12, homeAttacksFirst: true,
     note: 'Overtime win (26 rounds) with flags in both halves.',
     locks: [
-      { player: 'h1', half: 1, spot: 'B lane trip', rounds: [1, 2, 3, 4, 6, 7] },
-      { player: 'h4', half: 1, spot: 'A entry', rounds: [2, 3, 5, 6, 8, 9] },
-      { player: 'h2', half: 2, spot: 'A lane', rounds: [14, 15, 16, 17, 19, 20] },
-      { player: 'h5', half: 2, spot: 'A alarmbot', rounds: [13, 15, 16, 17, 18, 21] },
+      { player: 'h1', half: 1, spot: 'B Lobby', rounds: [1, 2, 3, 4, 6, 7] },
+      { player: 'h4', half: 1, spot: 'Mid Top', rounds: [2, 3, 5, 6, 8, 9] },
+      { player: 'h2', half: 2, spot: 'A Site', rounds: [14, 15, 16, 17, 19, 20] },
+      { player: 'h5', half: 2, spot: 'B Main', rounds: [13, 15, 16, 17, 18, 21] },
     ],
   },
   {
     id: 'demo-m4', oppId: 'bravo', mapId: 'haven', date: '2026-12-02', scoreHome: 9, scoreAway: 13, homeAttacksFirst: false,
     note: 'Loss with six flagged patterns: the "most readable" case.',
     locks: [
-      { player: 'h1', half: 1, spot: 'A lane trip', rounds: [1, 2, 3, 4, 5, 8] },
-      { player: 'h1', half: 2, spot: 'C entry trip', rounds: [13, 14, 15, 16, 18, 19] },
-      { player: 'h2', half: 1, spot: 'B lane', rounds: [2, 3, 4, 6, 7, 9] },
-      { player: 'h3', half: 2, spot: 'B anchor', rounds: [14, 16, 17, 18, 20, 22] },
-      { player: 'h4', half: 1, spot: 'C entry', rounds: [1, 3, 4, 5, 6, 10] },
-      { player: 'h5', half: 2, spot: 'B alarmbot', rounds: [13, 14, 15, 16, 17, 19] },
+      { player: 'h1', half: 1, spot: 'A Link', rounds: [1, 2, 3, 4, 5, 8] },
+      { player: 'h1', half: 2, spot: 'C Long', rounds: [13, 14, 15, 16, 18, 19] },
+      { player: 'h2', half: 1, spot: 'B Site', rounds: [2, 3, 4, 6, 7, 9] },
+      { player: 'h3', half: 2, spot: 'Mid Courtyard', rounds: [14, 16, 17, 18, 20, 22] },
+      { player: 'h4', half: 1, spot: 'C Site', rounds: [1, 3, 4, 5, 6, 10] },
+      { player: 'h5', half: 2, spot: 'A Lobby', rounds: [13, 14, 15, 16, 17, 19] },
     ],
   },
   {
     id: 'demo-m5', oppId: 'alpha', mapId: 'ascent', date: '2026-12-06', scoreHome: 13, scoreAway: 2, homeAttacksFirst: true,
     note: 'Short win (15 rounds): partial second half, one flagged player.',
-    locks: [{ player: 'h3', half: 1, spot: 'B lane', rounds: [1, 2, 3, 4, 5, 9] }],
+    locks: [{ player: 'h3', half: 1, spot: 'Mid Top', rounds: [1, 2, 3, 4, 5, 9] }],
   },
 ];
 const matches = MATCH_CFGS.map(buildMatch);
