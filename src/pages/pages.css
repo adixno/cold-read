@@ -9,6 +9,7 @@ main:has(> .homepage) { padding: 0; max-width: none; }
 .home-acts .btn { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; font-size: 16px; font-weight: 600; border: 0; border-radius: 0; text-decoration: none; }
 .home-acts .btn:not(.primary) { background: var(--s2); color: var(--t1); }
 @media (hover: hover) { .home-acts .btn:not(.primary):hover { background: var(--s3); } }
+.home-acts .btn { transition: transform 120ms var(--ease), background-color 150ms ease; }
 .home-acts .btn:active { transform: scale(.97); }
 .home-still { margin: 0; min-width: 0; }
 .home-map { width: 100%; max-width: 520px; }
@@ -18,6 +19,27 @@ main:has(> .homepage) { padding: 0; max-width: none; }
 .strip { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 14px; }
 .strip span { width: 26px; height: 30px; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: var(--t3); background: var(--s1); }
 .strip span.on { background: var(--read); color: var(--bg); font-weight: 700; }
+
+/* Home -> After/Before: the map glides from Home to the board, the topbar holds still, the rest of the page fades */
+.home-map, .board-map .mapcanvas { view-transition-name: board-map; }
+.topbar { view-transition-name: topbar; }
+html { scrollbar-gutter: stable; } /* a scrollbar appearing mid-transition resizes the page, and Chrome then cancels the transition */
+::view-transition-group(board-map) { animation-duration: 420ms; animation-timing-function: var(--ease-move); }
+/* no blended crossfade: two sets of callout labels ghost over each other. The new map covers the old one within 120 ms. */
+::view-transition-old(board-map), ::view-transition-new(board-map) { mix-blend-mode: normal; }
+::view-transition-old(board-map) { animation: none; }
+::view-transition-new(board-map) { animation: 120ms ease-out both vt-fade-in; }
+::view-transition-old(root) { animation: 140ms ease-out both vt-fade-out; }
+::view-transition-new(root) { animation: 300ms var(--ease) 80ms both vt-rise; }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-rise { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  .home-map, .board-map .mapcanvas { view-transition-name: none; }
+  ::view-transition-new(root) { animation-name: vt-fade-in; }
+  .home-acts .btn:active { transform: none; }
+}
+@keyframes vt-fade-in { from { opacity: 0; } }
+
 @media (max-width: 999px) {
   .homepage { grid-template-columns: minmax(0, 1fr); gap: 40px; padding: 40px 24px 48px; min-height: 0; }
 }

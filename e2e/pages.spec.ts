@@ -22,6 +22,27 @@ test('home: buttons', async ({ page }) => {
   await expect(page).toHaveURL(/\/before$/);
 });
 
+// The map glides into the board. Chrome cancels a transition silently (e.g. when the target map is swapped out mid-glide),
+// so check that it ran its whole length and ended on the loaded board.
+test('home: map glides into the board', async ({ page }) => {
+  for (const [label, url] of [['Review our last match', /\/after\?match=demo-m5$/], ['Scout an opponent', /\/before$/]] as const) {
+    await page.goto('/');
+    await expect(page.locator('.home-map .mapcanvas')).toBeVisible();
+    await page.evaluate(() => {
+      const start = document.startViewTransition.bind(document);
+      document.startViewTransition = (cb) => {
+        const vt = start(cb);
+        (window as unknown as { glide: Promise<number> }).glide = vt.ready.then(() => { const t = performance.now(); return vt.finished.then(() => performance.now() - t); });
+        return vt;
+      };
+    });
+    await page.getByRole('link', { name: label }).click();
+    expect(await page.evaluate(() => (window as unknown as { glide: Promise<number> }).glide)).toBeGreaterThan(380);
+    await expect(page).toHaveURL(url);
+    await expect(page.locator('.board:not(.skeleton) .board-map .mapcanvas')).toBeVisible();
+  }
+});
+
 test('home: clean last match and other states', async ({ page }) => {
   await page.goto('/?state=empty');
   await expect(page.getByText('No spot was used in 3 or more rounds of a half in our last match.')).toBeVisible();
