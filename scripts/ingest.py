@@ -53,7 +53,7 @@ def bucket(t):
     return 't40p'
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I leaves the script's folder off the path
-from ingest_rules import CAT, SENTINEL_USED, use_of, pick_cast, position_or_none, load_repo_callouts  # noqa: E402
+from ingest_rules import CAT, SENTINEL_USED, use_of, pick_cast, position_or_none, load_repo_callouts, spot_cast  # noqa: E402
 CAT_NAME = {'sentinel': 'Sentinel', 'recon': 'Recon', 'smoke': 'Smoke', 'mollie': 'Molly', 'flash': 'Flash'}
 SITES_PER_MAP = {'haven': 3, 'lotus': 3}
 
@@ -365,8 +365,7 @@ def build_spots(team, m, gids, game_no):
             first = {}
             for c in sorted(members, key=lambda c: c['ts']):
                 first.setdefault((c['gid'], c['r']), c)
-            casts = [{'g': game_no[k[0]], 'r': k[1], 'player': c['player'], 'agent': c['agent'], 'ability': c['ability'], 'time': c['time'], 't': r2(c['t'])}
-                     for k, c in first.items()]
+            casts = [spot_cast(c, game_no) for c in first.values()]
             casts.sort(key=lambda c: (c['g'], c['r']))
             made += 1
             # league rows from other teams within the radius

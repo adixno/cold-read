@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from ingest_rules import CAT, load_repo_callouts, pick_cast, position_or_none, use_of  # noqa: E402
+from ingest_rules import CAT, load_repo_callouts, pick_cast, position_or_none, spot_cast, use_of  # noqa: E402
 
 SENTINEL_IN_DATA = ('trapwire spycam cyber-cage neural-theft alarmbot turret nanoswarm lockdown barrier-orb slow-orb healing-orb '
                     'resurrection trademark rendezvous headhunter tour-de-force sonic-sensor barrier-mesh gravnet annihilation '
@@ -12,6 +12,15 @@ SENTINEL_IN_DATA = ('trapwire spycam cyber-cage neural-theft alarmbot turret nan
 
 
 class Rules(unittest.TestCase):
+    def test_spot_cast_carries_position_and_use(self):
+        base = {'gid': 'g1', 'r': 5, 'player': 'Ash', 'agent': 'Cypher', 'ability': 'Trapwire', 'aid': 'trapwire', 'cat': 'sentinel',
+                'x': 0.123456, 'y': 0.654321, 't': -12.345, 'time': 'buy'}
+        c = spot_cast(base, {'g1': 2})
+        self.assertEqual((c['g'], c['r'], c['x'], c['y'], c['t'], c['use']), (2, 5, 0.1235, 0.6543, -12.35, 'setup'))
+        self.assertEqual(spot_cast({**base, 'ability': 'Neural Theft', 'aid': 'neural-theft'}, {'g1': 2})['use'], 'used')
+        smoke = spot_cast({**base, 'cat': 'smoke', 'ability': 'Dark Cover', 'aid': 'dark-cover'}, {'g1': 2})
+        self.assertNotIn('use', smoke)
+
     def test_every_sentinel_ability_is_sentinel(self):
         self.assertEqual(len(SENTINEL_IN_DATA), 27)
         for a in SENTINEL_IN_DATA:

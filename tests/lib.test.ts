@@ -13,7 +13,7 @@ const SIDES: Side[] = ['defence', 'attack'];
 
 describe('scouting data integrity', () => {
   for (const o of index.opponents) {
-    for (const m of index.maps) {
+    for (const m of index.maps.filter((x) => o.gamesOnMap[x.id])) { // 0-game maps are listed (disabled) but have no file
       it(`${o.id}/${m.id}: rounds, shares and labels are consistent`, () => {
         const s = scouting(o.id, m.id);
         expect(s.gamesOnMap).toBe(o.gamesOnMap[m.id]);
@@ -31,7 +31,7 @@ describe('scouting data integrity', () => {
 
 describe('filter coverage', () => {
   it('every side x category has spots on every map', () => {
-    for (const o of index.opponents) for (const m of index.maps) {
+    for (const o of index.opponents) for (const m of index.maps.filter((x) => o.gamesOnMap[x.id])) {
       const s = scouting(o.id, m.id);
       for (const side of SIDES) for (const c of CATS) {
         expect(filterSpots(s.spots, side, { ...DEFAULT_FILTERS, category: c }, s.roster).length, `${o.id} ${m.id} ${side} ${c}`).toBeGreaterThan(0);
@@ -40,7 +40,7 @@ describe('filter coverage', () => {
   });
 
   it('every option offered by a facet returns data (no dead ends)', () => {
-    for (const o of index.opponents) for (const m of index.maps) {
+    for (const o of index.opponents) for (const m of index.maps.filter((x) => o.gamesOnMap[x.id])) {
       const s = scouting(o.id, m.id);
       for (const side of SIDES) for (const category of [...CATS, 'all' as const]) {
         const base = { ...DEFAULT_FILTERS, category };

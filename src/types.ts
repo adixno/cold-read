@@ -81,6 +81,9 @@ export interface SpotCast {
   ability: string;
   time: TimeBucket;
   t: number; // seconds into the round (negative = buy phase)
+  x: number | null; // where the player stood when they cast (0..1 of the minimap); null = unknown
+  y: number | null;
+  use?: Use; // sentinel casts only
 }
 
 export interface LeagueRow {

@@ -40,3 +40,11 @@ def load_repo_callouts(map_id):
     if not f.exists():
         return []
     return [(c['x'], c['y'], c['region'], c['name']) for c in json.loads(f.read_text(encoding='utf-8'))['callouts']]
+
+
+def spot_cast(c, game_no):
+    """One round behind a Before-page spot: where the player stood when they cast, and the sentinel use (spec §8.5)."""
+    out = {'g': game_no[c['gid']], 'r': c['r'], 'player': c['player'], 'agent': c['agent'], 'ability': c['ability'],
+           'time': c['time'], 't': round(c['t'], 2), 'x': round(c['x'], 4), 'y': round(c['y'], 4)}
+    if c['cat'] == 'sentinel': out['use'] = use_of(c['aid'])
+    return out

@@ -14,7 +14,7 @@ Conventions the frontend assumes (please confirm or change):
 
 - Coordinates are normalised 0..1, origin top-left, same frame as the minimap image.
 - `Spot.label` (`habit` | `standard` | `too_few`) is supplied. The frontend never computes it or its thresholds.
-- `Spot.casts` is the list of rounds behind a spot (game, round, player, agent, ability, time bucket, seconds). `Spot.rounds` must equal `casts.length`, with at most one cast per (game, round). Filters recompute everything from `casts`.
+- `Spot.casts` is the list of rounds behind a spot (game, round, player, agent, ability, time bucket, seconds, and `x`/`y`: where the player stood when they cast, 0..1 of the minimap, `null` if unknown; sentinel casts also carry `use`: `setup` or `used`, from the ingest's `SENTINEL_USED` list). `Spot.rounds` must equal `casts.length`, with at most one cast per (game, round). Filters recompute everything from `casts`.
 - `Spot.leagueRows` slices the league share by agent, ability and time bucket, so the league map follows the same filters. A player filter uses that player’s agent (from `ScoutingFile.roster`).
 - `ScoutingFile.rule` documents the demo label rule (minimum rounds by games on the map). Teams with fewer than 3 earlier games are always `too_few`.
 - `ScoutingFile.games` lists the earlier games the rounds come from.

@@ -39,8 +39,6 @@ const MAPS = [
   { id: 'bind', name: 'Bind', sites: ['A', 'B'] },
   { id: 'ascent', name: 'Ascent', sites: ['A', 'B'] },
 ];
-const ZONE_X = { 3: { A: 0.19, B: 0.51, C: 0.83 }, 2: { A: 0.23, B: 0.77 } };
-const zoneX = (map, z) => ZONE_X[map.sites.length][z];
 
 // ---------------------------------------------------------------- abilities, rosters
 const ABIL = [
@@ -61,6 +59,9 @@ const ABIL = [
   { agent: 'Viper', ability: 'Snake Bite', cat: 'mollie' },
   { agent: 'Brimstone', ability: 'Incendiary', cat: 'mollie' },
   { agent: 'Phoenix', ability: 'Hot Hands', cat: 'mollie' },
+  // sentinel abilities fired in the moment (spec §8.1 "used"); last, so awayCast's first pick per agent stays a setup
+  { agent: 'Cypher', ability: 'Neural Theft', cat: 'sentinel', use: 'used' },
+  { agent: 'Chamber', ability: 'Headhunter', cat: 'sentinel', use: 'used' },
 ];
 const POP = { Cypher: 1, Killjoy: 1.1, Chamber: 0.5, Sova: 1.2, Fade: 0.8, Omen: 1.2, Brimstone: 0.6, Phoenix: 0.5, Breach: 0.6, Viper: 0.7, Jett: 1.1 };
 
@@ -141,6 +142,14 @@ function buildScouting(opp, map) {
   const rule = labelRule(games);
   const R = { attack: games * 12, defence: games * 12 };
   const roster = opp.roster.map(([name, agent]) => ({ name, agent }));
+  const md = loadMap(map.id);
+  // each template sits on a real callout of its side's half, near its site letter, so spots and their rounds are on the floor
+  const calloutFor = (side, zone, k) => {
+    const pool = side === 'defence' ? md.defenceSide : md.attackSide;
+    const near = pool.filter((c) => c.name.startsWith(`${zone} `));
+    const list = near.length ? near : pool;
+    return list[k % list.length];
+  };
 
   const gameList = Array.from({ length: games }, (_, i) => {
     const g = i + 1;
@@ -164,9 +173,9 @@ function buildScouting(opp, map) {
   const candidates = [];
   for (const side of ['defence', 'attack']) {
     for (const z of map.sites) {
-      for (const t of side === 'defence' ? DEF_TEMPLATES : ATT_TEMPLATES) {
-        candidates.push({ side, zone: z, t, L: r3(t.base[0] + rnd() * (t.base[1] - t.base[0])) });
-      }
+      (side === 'defence' ? DEF_TEMPLATES : ATT_TEMPLATES).forEach((t, k) => {
+        candidates.push({ side, zone: z, t, callout: calloutFor(side, z, k), L: r3(t.base[0] + rnd() * (t.base[1] - t.base[0])) });
+      });
     }
   }
   const habitPool = shuffle(candidates.filter((c) => c.L >= 0.15), rnd);
@@ -188,16 +197,19 @@ function buildScouting(opp, map) {
     if (rounds < 1) continue;
 
     const combos = roster.flatMap((p) =>
-      ABIL.filter((x) => x.agent === p.agent && x.cat === c.t.cat).map((x) => ({ player: p.name, agent: x.agent, ability: x.ability })));
+      ABIL.filter((x) => x.agent === p.agent && x.cat === c.t.cat).map((x) => ({ player: p.name, agent: x.agent, ability: x.ability, use: x.use })));
     if (combos.length === 0) continue;
     const weights = combos.map((_, i) => (i === 0 ? 3 : 1) + rnd() * 2);
     const dist = TIME_DIST[c.t.cat];
     const chosen = shuffle(slots(c.side), rnd).slice(0, rounds).sort((p, q) => p.g - q.g || p.r - q.r);
+    const at = jitterOnFloor(md, c.callout.x, c.callout.y, rnd, 0.01);
     const casts = chosen.map((s) => {
-      const combo = pickWeighted(combos, weights, rnd);
+      const { use, ...combo } = pickWeighted(combos, weights, rnd);
       const time = pickWeighted(BUCKETS, BUCKETS.map((b) => dist[b]), rnd);
       const [lo, hi] = BUCKET_RANGE[time];
-      return { g: s.g, r: s.r, ...combo, time, t: r2(lo + rnd() * (hi - lo)) };
+      const stood = jitterOnFloor(md, at.x, at.y, rnd, 0.014);
+      return { g: s.g, r: s.r, ...combo, time, t: r2(lo + rnd() * (hi - lo)), x: stood.x, y: stood.y,
+        ...(c.t.cat === 'sentinel' ? { use: use ?? 'setup' } : {}) };
     });
 
     // league rows: every league ability of this category, split by agent popularity and time of round
@@ -217,8 +229,8 @@ function buildScouting(opp, map) {
     else if (oppShare >= leagueShare + rule.habitMinGapPts / 100 && oppShare >= rule.habitMinRatio * leagueShare) label = 'habit';
 
     spots.push({
-      id, name: `${c.zone} ${c.t.key}`, side: c.side, category: c.t.cat,
-      x: r3(zoneX(map, c.zone) + c.t.dx), y: c.t.y,
+      id, name: c.callout.name, side: c.side, category: c.t.cat,
+      x: at.x, y: at.y,
       label, rounds, totalRounds: total, leagueShare, leagueRows, casts,
     });
   }
@@ -510,7 +522,11 @@ write('index.json', {
   homeTeam: 'Demo Home Team',
   homeBrand: HOME_BRAND,
   opponents: OPPS.map(({ id, name, tag, color, shape, gamesOnMap }) => ({ id, name, tag, color, shape, gamesOnMap })),
-  maps: MAPS,
+  // every competitive map (spec §8.6); maps with no demo games are listed so the picker can show them disabled
+  maps: [...MAPS, ...fs.readdirSync('src/data/maps').map((f) => f.replace('.json', '')).filter((id) => !MAPS.some((m) => m.id === id)).map((id) => {
+    const md = loadMap(id);
+    return { id, name: md.name, sites: md.callouts.filter((c) => / Site$/.test(c.name)).map((c) => c.name[0]).sort() };
+  })],
   matches: MATCH_CFGS.map((c) => ({
     id: c.id, opponentId: c.oppId, mapId: c.mapId, date: c.date, scoreHome: c.scoreHome, scoreAway: c.scoreAway, note: c.note,
   })),
