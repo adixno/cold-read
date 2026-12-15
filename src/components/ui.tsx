@@ -6,7 +6,7 @@ export function LabelBadge({ label, rounds, showCount = true }: { label: Label; 
   const l = LABELS[label];
   return (
     <span className={`badge badge-${label}`} title={l.blurb}>
-      <span aria-hidden="true">{l.icon}</span> {l.text}
+      {l.text}
       {showCount && rounds !== undefined && <span className="badge-n"> · {rounds} rounds</span>}
     </span>
   );

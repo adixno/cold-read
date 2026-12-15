@@ -106,91 +106,6 @@ export function GroupedBars({ title, rows, series, orientation = 'horizontal', m
   );
 }
 
-export function LineChart({ title, series, xMax, yMax, xLabel, yLabel }: { title: string; series: (Series & { points: { x: number; y: number }[] })[]; xMax: number; yMax: number; xLabel: string; yLabel: string }) {
-  const W = 640;
-  const H = 240;
-  const l = 40;
-  const b = 34;
-  const t = 10;
-  const px = (x: number) => l + (x / xMax) * (W - l - 10);
-  const py = (y: number) => t + (1 - y / yMax) * (H - t - b);
-  const summary = `${title}. ${series.map((s) => `${s.name} ends at ${s.points[s.points.length - 1]?.y}`).join('; ')}.`;
-  return (
-    <figure className="chart">
-      <figcaption>{title}</figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary}>
-        {Array.from({ length: Math.floor(yMax / 3) + 1 }, (_, i) => i * 3).map((v) => (
-          <g key={v}>
-            <line x1={l} x2={W - 10} y1={py(v)} y2={py(v)} className="grid" />
-            <text x={l - 6} y={py(v) + 3} textAnchor="end" className="axis">{v}</text>
-          </g>
-        ))}
-        {Array.from({ length: Math.floor(xMax / 4) + 1 }, (_, i) => i * 4).map((v) => (
-          <text key={v} x={px(v)} y={H - b + 14} textAnchor="middle" className="axis">{v}</text>
-        ))}
-        {[12, 24].filter((v) => v < xMax).map((v) => (
-          <line key={v} x1={px(v)} x2={px(v)} y1={t} y2={H - b} className="halfline" />
-        ))}
-        {series.map((s) => (
-          <polyline key={s.name} fill="none" stroke={s.color} strokeWidth="2.5" strokeLinejoin="round" points={s.points.map((p) => `${px(p.x)},${py(p.y)}`).join(' ')} />
-        ))}
-        <text x={W / 2} y={H - 4} textAnchor="middle" className="axis">{xLabel}</text>
-        <text x={10} y={H / 2} transform={`rotate(-90 10 ${H / 2})`} textAnchor="middle" className="axis">{yLabel}</text>
-      </svg>
-      <ChartLegend items={[...series, { name: 'Dashed line = half-time / overtime start', color: '#999' }]} />
-    </figure>
-  );
-}
-
-export interface ForestRow {
-  label: string;
-  lo: number;
-  hi: number;
-  point: number;
-  bar?: number;
-}
-
-export function ForestChart({ title, rows, max, unit }: { title: string; rows: ForestRow[]; max: number; unit: string }) {
-  const W = 640;
-  const left = 230;
-  const rowH = 38;
-  const H = rows.length * rowH + 34;
-  const x = (v: number) => left + (v / max) * (W - left - 20);
-  const summary = `${title}. ${rows.map((r) => `${r.label}: ${r.point} ${unit}, 95% range ${r.lo} to ${r.hi}${r.bar ? `, bar ${r.bar}` : ''}`).join('; ')}`;
-  return (
-    <figure className="chart">
-      <figcaption>{title}</figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary}>
-        {Array.from({ length: max + 1 }, (_, i) => i).map((v) => (
-          <g key={v}>
-            <line x1={x(v)} x2={x(v)} y1={0} y2={H - 24} className={v === 0 ? 'zero' : 'grid'} />
-            <text x={x(v)} y={H - 8} textAnchor="middle" className="axis">{v}</text>
-          </g>
-        ))}
-        {rows.map((r, i) => {
-          const cy = i * rowH + rowH / 2;
-          return (
-            <g key={r.label}>
-              <text x={left - 10} y={cy + 4} textAnchor="end" className="rowlabel">{r.label}</text>
-              <line x1={x(r.lo)} x2={x(r.hi)} y1={cy} y2={cy} stroke="#0f6b66" strokeWidth="3" />
-              <line x1={x(r.lo)} x2={x(r.lo)} y1={cy - 5} y2={cy + 5} stroke="#0f6b66" strokeWidth="2" />
-              <line x1={x(r.hi)} x2={x(r.hi)} y1={cy - 5} y2={cy + 5} stroke="#0f6b66" strokeWidth="2" />
-              <circle cx={x(r.point)} cy={cy} r="5" fill="#0f6b66" />
-              {r.bar !== undefined && <line x1={x(r.bar)} x2={x(r.bar)} y1={cy - 14} y2={cy + 14} stroke="#b3261e" strokeWidth="2" strokeDasharray="4 3" />}
-              <text x={x(r.hi) + 8} y={cy + 4} className="val">{r.point}</text>
-            </g>
-          );
-        })}
-        <text x={W - 20} y={H - 8} textAnchor="end" className="axis">{unit}</text>
-      </svg>
-      <ChartLegend items={[
-        { name: 'Point estimate with 95% range', color: '#0f6b66' },
-        { name: 'Bar set before testing (+1 pt)', color: '#b3261e' },
-      ]} />
-    </figure>
-  );
-}
-
 export interface ScatterPoint {
   x: number;
   y: number;
@@ -198,45 +113,49 @@ export interface ScatterPoint {
   tip: string;
 }
 
-/** Predicted (x) vs actual (y). Points inside the band are hits. Shapes differ so it reads without colour. */
-export function Scatter({ title, points, tolerance }: { title: string; points: ScatterPoint[]; tolerance: number }) {
-  const W = 420;
-  const H = 360;
-  const l = 44;
-  const b = 38;
-  const t = 10;
-  // axis top: at least 70%, rounded up to the next 10% so no point is drawn outside the plot
-  const m = Math.min(1, Math.max(0.7, Math.ceil(Math.max(0, ...points.flatMap((p) => [p.x, p.y])) * 10 - 1e-9) / 10));
+/**
+ * Predicted (x) against actual (y) share for every prediction (design doc §7.3). Square, both axes on one domain
+ * (`scatterDomain`), a dashed 45° line for a perfect prediction and a faint band for the hit tolerance.
+ * Hits are filled circles, misses crosses, so it reads without colour; yellow is not used (it means habit only).
+ */
+export function Scatter({ title, points, tolerance, domain }: { title: string; points: ScatterPoint[]; tolerance: number; domain: number }) {
+  const P = 340; // plot side
+  const l = 48, t = 12, r = 14, b = 46;
+  const W = l + P + r, H = t + P + b;
+  const m = domain;
+  const px = (v: number) => l + (v / m) * P;
+  const py = (v: number) => t + (1 - v / m) * P;
   const ticks = Array.from({ length: Math.round(m * 10) + 1 }, (_, i) => i / 10);
-  const px = (v: number) => l + (v / m) * (W - l - 12);
-  const py = (v: number) => t + (1 - v / m) * (H - t - b);
   const hits = points.filter((p) => p.hit).length;
+  const band = `${px(0)},${py(0)} ${px(Math.max(0, m - tolerance))},${py(m)} ${px(m)},${py(m)} ${px(m)},${py(Math.max(0, m - tolerance))} ${px(Math.min(m, tolerance))},${py(0)}`;
   return (
-    <figure className="chart">
+    <figure className="chart scatter">
       <figcaption>{title}</figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. ${hits} of ${points.length} findings fell inside the ±${tolerance * 100} point band.`}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. ${hits} of ${points.length} predictions fell within ${tolerance * 100} points of what happened.`}>
+        <rect className="sc-frame" x={l} y={t} width={P} height={P} />
         {ticks.map((v) => (
           <g key={v}>
-            <line x1={l} x2={W - 12} y1={py(v)} y2={py(v)} className="grid" />
-            <text x={l - 6} y={py(v) + 3} textAnchor="end" className="axis">{Math.round(v * 100)}%</text>
-            <text x={px(v)} y={H - b + 14} textAnchor="middle" className="axis">{Math.round(v * 100)}%</text>
+            <line x1={l} x2={l + P} y1={py(v)} y2={py(v)} className="grid" />
+            <line x1={px(v)} x2={px(v)} y1={t} y2={t + P} className="grid" />
+            <text x={l - 8} y={py(v) + 4} textAnchor="end" className="axis">{Math.round(v * 100)}%</text>
+            <text x={px(v)} y={t + P + 18} textAnchor="middle" className="axis">{Math.round(v * 100)}%</text>
           </g>
         ))}
-        <polygon points={`${px(0)},${py(0)} ${px(m - tolerance)},${py(m)} ${px(m)},${py(m)} ${px(m)},${py(m - tolerance)} ${px(tolerance)},${py(0)}`} fill="#0f6b66" opacity="0.08" />
-        <line x1={px(0)} y1={py(0)} x2={px(m)} y2={py(m)} stroke="#0f6b66" strokeDasharray="5 4" />
+        <polygon points={band} className="sc-band" />
+        <line x1={px(0)} y1={py(0)} x2={px(m)} y2={py(m)} className="sc-perfect" />
         {[...points].sort((p, q) => Number(p.hit) - Number(q.hit)).map((p, i) => ( // misses first, so hits sit on top
-          <g key={i} transform={`translate(${px(p.x)} ${py(p.y)})`}>
+          <g key={i} className={`sc-pt ${p.hit ? 'hit' : 'miss'}`} transform={`translate(${px(p.x)} ${py(p.y)})`}>
             <title>{p.tip}</title>
-            {p.hit ? <circle r="5" fill="#1b7a3a" stroke="#fff" /> : <path d="M-3.5 -3.5L3.5 3.5M3.5 -3.5L-3.5 3.5" stroke="#d0453c" strokeWidth="1.5" opacity="0.55" />}
+            {p.hit ? <circle r="5" /> : <path d="M-4 -4L4 4M4 -4L-4 4" />}
           </g>
         ))}
-        <text x={(l + W) / 2} y={H - 4} textAnchor="middle" className="axis">Predicted share of rounds</text>
-        <text x={10} y={H / 2} transform={`rotate(-90 10 ${H / 2})`} textAnchor="middle" className="axis">Actual share</text>
+        <text x={l + P / 2} y={H - 6} textAnchor="middle" className="axis">Predicted share of rounds</text>
+        <text x={12} y={t + P / 2} transform={`rotate(-90 12 ${t + P / 2})`} textAnchor="middle" className="axis">Actual share</text>
       </svg>
       <ChartLegend items={[
-        { name: 'Hit', color: '#1b7a3a', mark: <span style={{ color: '#1b7a3a' }}>●</span> },
-        { name: 'Miss', color: '#d0453c', mark: <span style={{ color: '#d0453c', opacity: 0.7 }}>✕</span> },
-        { name: `Shaded band = within ±${tolerance * 100} points (dashed line = perfect)`, color: '#9cc9c5' },
+        { name: 'Hit', color: '', mark: <svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="var(--t1)" /></svg> },
+        { name: 'Miss', color: '', mark: <svg width="12" height="12" aria-hidden="true"><path d="M2 2L10 10M10 2L2 10" stroke="var(--t2)" strokeWidth="2" /></svg> },
+        { name: `Shaded: within ${tolerance * 100} points. Dashed: a perfect prediction.`, color: '', mark: <span /> },
       ]} />
     </figure>
   );

@@ -1,72 +1,92 @@
+import './pages.css';
 import { Link } from 'react-router-dom';
 import type { MethodologyFile } from '../types';
 import { useForcedEmpty, useIndex, useJson } from '../lib/data';
-import { Bar, Card, Empty, ErrorBox, LabelBadge, Loading, PageHeader } from '../components/ui';
-import { ForestChart } from '../components/Charts';
+import { IntervalBar } from '../components/IntervalBar';
+import { Empty, ErrorBox, LabelBadge, Loading, PageHeader } from '../components/ui';
 
+/** "51%" -> 0.51 */
+const share = (s: string) => parseFloat(s) / 100;
 
 export default function Methodology() {
   const index = useIndex();
   const { data, error, loading, retry } = useJson<MethodologyFile>('methodology.json');
   const forcedEmpty = useForcedEmpty();
+  // one scale for every interval bar on the page, so the gains compare by length
+  const max = data ? Math.max(1, Math.ceil(Math.max(...[...data.findings, ...data.dropped].flatMap((f) => (f.numbers ? [f.numbers.hi, f.numbers.bar ?? 0] : [0]))))) : 1;
+  const pending = data?.findings.some((f) => f.status === 'pending_verification');
   return (
-    <>
-      <PageHeader title="Methodology" sub="Every claim the app makes, its tested gain and 95% range, and the ideas we tested and dropped. Check us." />
-      {loading && <Loading what="methodology" />}
+    <div className="doc method">
+      <PageHeader title="Method" sub="How the labels are made, the gains we tested with their 95% ranges, the ideas we tested and dropped, and what we do not claim." />
+      {loading && <Loading what="the method" />}
       {error && <ErrorBox message={error} onRetry={retry} />}
-      {data && forcedEmpty && <Empty title="No methodology data" />}
+      {data && forcedEmpty && <Empty title="No method data" body="The method file is empty." />}
       {data && !forcedEmpty && (
         <>
-          <Card title="How it works">
+          <section className="doc-sec">
+            <h2>How it works</h2>
             <ol className="steps">
-              {data.steps.map((s) => <li key={s.title}><strong>{s.title}.</strong> {s.body}</li>)}
+              {data.steps.map((s) => <li key={s.title}><b>{s.title}.</b> {s.body}</li>)}
             </ol>
-          </Card>
+          </section>
 
-          <Card title="Tested findings" aside={<span className="chip warn">Figures pending verification by the estimates owner</span>}>
-            <div className="findings">
-              {data.findings.map((f) => (
-                <div className="finding" key={f.id}>
-                  <h3>{f.title}</h3>
-                  <p className="big">{f.value} {f.interval && <span className="muted small">{f.interval}</span>}</p>
-                                    {f.id === 'reuse' && (
-                    <div className="compare">
-                      <span>Observed <strong>{data.persistence.observed}</strong></span><Bar value={0.51} label="Observed 51%" />
-                      <span>League <strong>{data.persistence.league}</strong></span><Bar value={0.15} tone="muted" label="League 15%" />
-                    </div>
-                  )}
-                  <p className="small">{f.detail}</p>
-                </div>
-              ))}
-            </div>
-            <ForestChart
-              title="Tested gains in predicting top-5 sentinel spots (percentage points, 95% range)"
-              unit="points" max={5}
-              rows={[...data.findings.filter((f) => f.numbers).map((f) => ({ label: f.title.length > 38 ? `${f.title.slice(0, 36)}…` : f.title, ...f.numbers! })), ...data.dropped.filter((d) => d.numbers).map((d) => ({ label: `${d.name} (dropped)`, ...d.numbers! }))]}
-            />
-            <p className="notice"><strong>Limitation of the 51% vs 15% finding.</strong> {data.persistence.caveat}</p>
-          </Card>
+          <section className="doc-sec">
+            <h2>{index.demo ? 'What each label means (demo rules)' : 'What each label means'}</h2>
+            <dl className="rules">
+              {data.labelRules.map((l) => <div key={l.label}><dt><LabelBadge label={l.label} showCount={false} /></dt><dd>{l.rule}</dd></div>)}
+            </dl>
+          </section>
 
-          <Card title="Tested and dropped" aside={<span className="chip">Not implemented</span>}>
-            <ul className="plain">
-              {data.dropped.map((d) => <li key={d.name}><strong>{d.name}.</strong> {d.result}</li>)}
-            </ul>
-          </Card>
+          <section className="doc-sec">
+            <h2>Tested findings</h2>
+            {pending && <p className="muted">Figures marked here are still being checked by the estimates owner.</p>}
+            {data.findings.map((f) => (
+              <article className="mfind" key={f.id}>
+                <h3>{f.title}</h3>
+                <p className="mval"><b className="cond">{f.value}</b>{f.interval && <span className="muted"> {f.interval}</span>}</p>
+                {f.numbers && <IntervalBar {...f.numbers} max={max} />}
+                {f.id === 'reuse' && (
+                  <div className="pair">
+                    <span className="pair-row"><span className="pair-k">Observed</span><span className="pair-bar" aria-hidden="true"><i className="act" style={{ width: `${share(data.persistence.observed) * 100}%` }} /></span><span className="pair-v cond">{data.persistence.observed}</span></span>
+                    <span className="pair-row"><span className="pair-k">League</span><span className="pair-bar" aria-hidden="true"><i className="pred" style={{ width: `${share(data.persistence.league) * 100}%` }} /></span><span className="pair-v cond">{data.persistence.league}</span></span>
+                  </div>
+                )}
+                <p>{f.detail}</p>
+                {f.id === 'reuse' && <p className="muted">{data.persistence.caveat}</p>}
+              </article>
+            ))}
+          </section>
 
-          <Card title={index.demo ? 'What each label means (demo rules)' : 'What each label means (rule used in this build)'}>
-            <ul className="plain">{data.labelRules.map((l) => <li key={l.label}><LabelBadge label={l.label} showCount={false} /> {l.rule}</li>)}</ul>
-          </Card>
+          <section className="doc-sec">
+            <h2>Tested and dropped</h2>
+            {data.dropped.map((d) => (
+              <article className="mfind" key={d.name}>
+                <h3>{d.name}</h3>
+                {d.numbers && <IntervalBar {...d.numbers} max={max} />}
+                <p>{d.result}</p>
+              </article>
+            ))}
+          </section>
 
-          <Card title="The data behind it">
-            <table className="table compact"><tbody>{data.dataFacts.map((d) => <tr key={d.label}><th>{d.label}</th><td>{d.value}</td></tr>)}</tbody></table>
-          </Card>
+          <section className="doc-sec">
+            <h2>The data behind it</h2>
+            <dl className="facts">
+              {data.dataFacts.map((d) => <div key={d.label}><dt>{d.label}</dt><dd>{d.value}</dd></div>)}
+            </dl>
+          </section>
 
-          <Card title="Limitations and what we don't claim">
-            <ul className="plain">{data.limitations.map((l) => <li key={l}>{l}</li>)}</ul>
-          </Card>
-          <p className="muted small">How well findings like these held up in past matches is on the <Link to="/track-record">Track record</Link> page.</p>
+          <section className="doc-sec">
+            <h2>Limitations and what we don't claim</h2>
+            <ul className="lims">{data.limitations.map((l) => <li key={l}>{l}</li>)}</ul>
+          </section>
+
+          <section className="doc-sec">
+            <h2>What changed</h2>
+            <p>Every ability of Cypher, Killjoy, Sage, Chamber, Deadlock, Vyse and Veto now counts as Sentinel in the app. Cyber Cage moved from Smokes, Nanoswarm from Mollies and Arc Rose from Flashes, so some spots, shares and labels on Before the match and Track record moved. The tested findings above already counted these three abilities as Sentinel.</p>
+            <p>How findings like these held up in past matches: <Link to="/track-record">Track record</Link>.</p>
+          </section>
         </>
       )}
-    </>
+    </div>
   );
 }

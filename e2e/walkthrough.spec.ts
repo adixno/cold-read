@@ -102,11 +102,10 @@ test('demo walkthrough', async ({ page }) => {
   await nav(page, "Method").click();
   await expect(page.getByText('+3.2 pts').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Tested and dropped' })).toBeVisible();
-  await expect(page.locator('figure.chart').first()).toBeVisible();
+  await expect(page.locator('svg.ivbar').first()).toBeVisible();
   await nav(page, 'Track record').click();
-  await expect(page.getByText('hit rate').first()).toBeVisible();
-  await expect(page.getByText('✗ Miss').first()).toBeVisible();
-  await expect(page.locator('figure.chart')).toHaveCount(2);
+  await expect(page.getByText(/predictions held up across/)).toBeVisible();
+  await expect(page.locator('figure.chart')).toHaveCount(1);
 
   // help modal
   await page.getByRole('button', { name: 'Help' }).click();

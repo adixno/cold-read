@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Category, Index, MatchFile, ScoutingFile, Side, TrackRecordFile } from '../src/types';
 import { DEFAULT_FILTERS, facetOptions, filterSpots, parseTimes } from '../src/lib/filters';
 import { abilityMix, buildFindings, findingSentence, listRounds } from '../src/lib/summary';
-import { summariseTrack } from '../src/lib/track';
+import { scatterDomain, summariseTrack } from '../src/lib/track';
 
 const load = <T,>(p: string) => JSON.parse(readFileSync(`public/data/${p}`, 'utf8')) as T;
 const index = load<Index>('index.json');
@@ -183,6 +183,15 @@ describe('summariseTrack', () => {
     expect(s.total).toBe(t.matches.reduce((n, m) => n + m.findings.length, 0));
     expect(s.total).toBe(s.byLabel.habit.total + s.byLabel.standard.total + s.byLabel.too_few.total);
     for (const m of t.matches) for (const f of m.findings) expect(f.hit).toBe(Math.abs(f.actualShare - f.predictedShare) <= 0.1);
+  });
+});
+
+describe('scatterDomain', () => {
+  it('runs both axes to the largest share plus a margin, in steps of 10 points, never past 100%', () => {
+    expect(scatterDomain([{ x: 0.62, y: 0.4 }])).toBe(0.7);
+    expect(scatterDomain([{ x: 0.2, y: 0.95 }])).toBe(1);
+    expect(scatterDomain([{ x: 0.3, y: 0.35 }])).toBe(0.4);
+    expect(scatterDomain([])).toBe(0.1);
   });
 });
 
