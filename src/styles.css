@@ -46,7 +46,8 @@ a { color: var(--accent); }
 .demo-menu .menu { position: absolute; right: 0; top: 34px; background: var(--s1); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.12); padding: 6px; display: flex; flex-direction: column; z-index: 30; min-width: 220px; }
 .demo-menu .menu button { text-align: left; background: none; border: 0; padding: 7px 8px; border-radius: 5px; cursor: pointer; font: inherit; }
 .demo-menu .menu button:hover { background: var(--s2); }
-main { padding: 20px; max-width: 1400px; }
+main { padding: 20px; max-width: 1400px; margin: 0 auto; }
+main:has(> .board) { padding: 0; max-width: none; } /* the board centres and pads itself */
 
 .page-header { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 14px; flex-wrap: wrap; }
 .sub { color: var(--muted); margin: 0; }
