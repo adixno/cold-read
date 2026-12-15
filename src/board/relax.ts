@@ -73,18 +73,24 @@ const overlap = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x + a.w, b.x + b.w)
  * the ring, `gapPx` away, whichever stays on the map and covers the least area of `avoid` (callout tapes, dots).
  * Ties keep the earlier side. All in px of the map; returns the box's top-left corner.
  */
-export function placeBox(ring: { x: number; y: number; r: number }, box: { w: number; h: number }, mapPx: number, avoid: Rect[], gapPx = 10) {
-  const d = ring.r + gapPx;
+export function placeBox(ring: { x: number; y: number; r: number }, box: { w: number; h: number }, mapPx: number, avoid: (Rect & { weight?: number })[], gapPx = 10, mapCorners = false) {
+  const d = ring.r + gapPx, k = d * Math.SQRT1_2;
   const cands = [
     { x: ring.x + d, y: ring.y - box.h / 2 },
     { x: ring.x - d - box.w, y: ring.y - box.h / 2 },
     { x: ring.x - box.w / 2, y: ring.y + d },
     { x: ring.x - box.w / 2, y: ring.y - d - box.h },
+    { x: ring.x + k, y: ring.y - k - box.h }, // corners, touching the ring at 45°
+    { x: ring.x + k, y: ring.y + k },
+    { x: ring.x - k - box.w, y: ring.y - k - box.h },
+    { x: ring.x - k - box.w, y: ring.y + k },
   ];
+  // small maps: the box rarely fits beside the ring, and the map's corners are empty space outside the playable area
+  if (mapCorners) for (const x of [6, mapPx - box.w - 6]) for (const y of [6, mapPx - box.h - 6]) cands.push({ x, y });
   const cost = (c: { x: number; y: number }) => {
     const r = { ...c, ...box };
     const outside = box.w * box.h - overlap(r, { x: 0, y: 0, w: mapPx, h: mapPx });
-    return outside * 10 + avoid.reduce((s, a) => s + overlap(r, a), 0);
+    return outside * 10 + avoid.reduce((s, a) => s + overlap(r, a) * (a.weight ?? 1), 0);
   };
   let best = cands[0];
   for (const c of cands.slice(1)) if (cost(c) < cost(best)) best = c;

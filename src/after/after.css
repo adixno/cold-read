@@ -102,3 +102,4 @@
 .board .btn.swap { display: inline-flex; align-items: center; gap: 8px; }
 .board .btn.swap .glyph { flex: none; display: inline-block; }
 .roundpanel .events li { border-bottom: 0; }
+@media (max-width: 559px) { .who { gap: 8px; padding: 5px 9px 5px 5px; } .who b { font-size: 22px; } .who b small { font-size: 13px; } }

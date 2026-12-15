@@ -34,7 +34,7 @@
 .tape.site { transform: translate(-50%, -50%); color: var(--t1); font-size: 15px; letter-spacing: 0.02em; padding: 0 6px; }
 .tape.hot { color: var(--read); }
 .tape.below { transform: translate(-50%, 12px); }
-.tape.off { visibility: hidden; }
+.tape.off, .tape.covered { visibility: hidden; }
 
 /* Ladder (design doc §7.1, §9) */
 .ladder { display: flex; flex-direction: column; gap: 2px; }

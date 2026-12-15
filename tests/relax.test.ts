@@ -51,6 +51,22 @@ describe('placeBox', () => {
     const tape = { x: 350, y: 290, w: 60, h: 16 }; // right of the ring
     expect(placeBox({ x: 300, y: 300, r: 30 }, box, 700, [tape])).toEqual({ left: 80, top: 273 });
   });
+  it('covers a callout rather than a dot or round list', () => {
+    const dots = [{ x: 200, y: 280, w: 22, h: 22, weight: 8 }, { x: 330, y: 280, w: 22, h: 22, weight: 8 }, { x: 290, y: 345, w: 22, h: 22, weight: 8 }];
+    const tape = { x: 220, y: 200, w: 60, h: 16 }; // above the ring
+    const at = placeBox({ x: 300, y: 300, r: 30 }, box, 700, [...dots, tape]);
+    const covers = (d: { x: number; y: number; w: number; h: number }) => at.left < d.x + d.w && d.x < at.left + box.w && at.top < d.y + d.h && d.y < at.top + box.h;
+    expect(dots.some(covers)).toBe(false);
+  });
+  it('on a small map, uses an empty map corner rather than cover a dot', () => {
+    const near = [{ x: 0, y: 150, w: 300, h: 140, weight: 8 }]; // dots all round the ring
+    expect(placeBox({ x: 150, y: 220, r: 20 }, { w: 120, h: 40 }, 300, near, 10, true)).toEqual({ left: 6, top: 6 });
+  });
+  it('tries the corners when all four sides are taken', () => {
+    const sides = [{ x: 345, y: 290, w: 22, h: 22, weight: 8 }, { x: 230, y: 290, w: 22, h: 22, weight: 8 }, { x: 290, y: 345, w: 22, h: 22, weight: 8 }, { x: 290, y: 240, w: 22, h: 22, weight: 8 }];
+    const at = placeBox({ x: 300, y: 300, r: 30 }, box, 700, sides);
+    expect(at.left !== 210 && at.left !== 240 && at.left !== 80).toBe(true);
+  });
 });
 
 describe('stack lists', () => {

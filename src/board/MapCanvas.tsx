@@ -1,5 +1,5 @@
 import './board.css';
-import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { getMapData, mapImageUrl, type Callout } from '../lib/maps-data';
 import { dodgeTapes } from './relax';
 
@@ -18,6 +18,9 @@ export function visibleTapes(callouts: Callout[], o: { narrow: boolean; hot: str
 const SizeCtx = createContext(0);
 /** Rendered map width in px, for children that place things in pixels (ring, label spacing). */
 export const useMapSize = () => useContext(SizeCtx);
+const CoverCtx = createContext<(names: string[]) => void>(() => {});
+/** For a child that draws over the map: names the tapes it covers, which are then hidden (they would only peek out). */
+export const useCoverTapes = () => useContext(CoverCtx);
 
 /**
  * The square minimap with tape labels. Children are positioned in the map's 0..1 frame by the caller
@@ -28,6 +31,8 @@ export function MapCanvas({ mapId, hotCallout = null, hideCallout = null, showAl
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(0);
   const [dodge, setDodge] = useState<Record<string, 'below' | 'off'>>({});
+  const [covered, setCovered] = useState<string[]>([]);
+  const cover = useCallback((names: string[]) => setCovered((cur) => (cur.join('|') === names.join('|') ? cur : names)), []);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -61,9 +66,9 @@ export function MapCanvas({ mapId, hotCallout = null, hideCallout = null, showAl
     <div className="mapcanvas" ref={ref} role="img" aria-label={`${md.name} minimap`}>
       <img src={mapImageUrl(md)} alt="" draggable={false} />
       {tapes.map((t) => (
-        <span key={t.name} data-name={t.name} className={`tape${t.site ? ' site' : ''}${t.name === hotCallout ? ' hot' : ''}${dodge[t.name] ? ` ${dodge[t.name]}` : ''}`} style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%` }}>{t.label}</span>
+        <span key={t.name} data-name={t.name} className={`tape${t.site ? ' site' : ''}${t.name === hotCallout ? ' hot' : ''}${dodge[t.name] ? ` ${dodge[t.name]}` : ''}${covered.includes(t.name) ? ' covered' : ''}`} style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%` }}>{t.label}</span>
       ))}
-      <SizeCtx.Provider value={size}>{children}</SizeCtx.Provider>
+      <SizeCtx.Provider value={size}><CoverCtx.Provider value={cover}>{children}</CoverCtx.Provider></SizeCtx.Provider>
     </div>
   );
 }
