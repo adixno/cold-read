@@ -37,7 +37,7 @@ a { color: var(--t1); }
 .demo-menu .menu { position: absolute; right: 0; top: 34px; background: var(--s2); border: 1px solid var(--rule); padding: 6px; display: flex; flex-direction: column; z-index: 30; min-width: 220px; }
 .demo-menu .menu button { text-align: left; background: none; border: 0; padding: 8px; cursor: pointer; font: inherit; color: var(--t1); }
 .demo-menu .menu button:hover { background: var(--s3); }
-main { padding: 20px; max-width: 1400px; margin: 0 auto; }
+main { padding: 20px; max-width: 1400px; margin: 0 auto; min-height: calc(100svh - 52px); } /* keeps the footer below the fold while a page loads, instead of flashing up mid-screen */
 main:has(> .board) { padding: 0; max-width: none; } /* the board centres and pads itself */
 
 .page-header { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 14px; flex-wrap: wrap; }

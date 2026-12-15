@@ -2,7 +2,7 @@
    Separation comes from space, surface steps and hairlines, not cards (§6 Corner cut). */
 
 /* Home (§7.6): layout A from the 15 Dec mockups, with mockup C's round strip */
-main:has(> .homepage) { padding: 0; max-width: none; }
+main:has(> .homepage) { padding: 0; max-width: none; min-height: 0; } /* Home sizes itself to leave the footer in view */
 .homepage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: 64px; align-items: center; max-width: 1180px; margin: 0 auto; padding: 56px 40px 64px; min-height: calc(100svh - 52px - 80px); }
 .homepage h1 { font-size: 40px; font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; margin: 0; max-width: 18ch; text-wrap: balance; }
 .home-acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 40px; }
