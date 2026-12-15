@@ -13,18 +13,19 @@
 }
 
 /* Layout (design doc §7, §9) */
-.board { display: grid; grid-template-columns: minmax(0, 1fr) 176px 420px; grid-template-areas: "map col side" "map col below"; grid-template-rows: auto 1fr; gap: 0 28px; padding: 24px 32px 32px; max-width: 1600px; margin: 0 auto; }
+/* the map column is exactly the map's width (capped by screen height), and the whole board is centred: no empty strip */
+.board { --map: calc(100svh - 140px); display: grid; justify-content: center; grid-template-columns: minmax(0, var(--map)) 176px 420px; grid-template-areas: "map col side" "map col below"; grid-template-rows: auto 1fr; gap: 0 28px; padding: 24px 32px 32px; }
 .board-map { grid-area: map; min-width: 0; }
 .board-col { grid-area: col; min-width: 0; }
 .board-side { grid-area: side; min-width: 0; }
 .board-below { grid-area: below; min-width: 0; margin-top: 28px; }
 @media (min-width: 1200px) { .board.below-wide { grid-template-areas: "map col side" "below below below"; } .board.below-wide .board-below { margin-top: 48px; } }
 @media (max-width: 1199px) {
-  .board { grid-template-columns: minmax(0, 1fr) 168px; grid-template-areas: "side side" "map col" "below below"; grid-template-rows: auto; gap: 24px; }
+  .board { grid-template-columns: minmax(0, var(--map)) 168px; grid-template-areas: "side side" "map col" "below below"; grid-template-rows: auto; gap: 24px; }
   .board-below { margin-top: 0; }
 }
 @media (max-width: 699px) {
-  .board { grid-template-columns: minmax(0, 1fr); grid-template-areas: "side" "map" "col" "below"; padding: 16px; gap: 20px; }
+  .board { grid-template-columns: minmax(0, 1fr); justify-content: stretch; grid-template-areas: "side" "map" "col" "below"; padding: 16px; gap: 20px; }
 }
 
 /* Map canvas */
@@ -34,6 +35,8 @@
 .tape { position: absolute; transform: translate(-50%, calc(-100% - 12px)); font-size: 11px; font-weight: 600; font-stretch: 75%; letter-spacing: 0.05em; text-transform: uppercase; color: var(--t2); background: rgba(18, 17, 16, 0.85); padding: 1px 5px; white-space: nowrap; pointer-events: none; }
 .tape.site { transform: translate(-50%, -50%); color: var(--t1); font-size: 15px; letter-spacing: 0.02em; padding: 0 6px; }
 .tape.hot { color: var(--read); }
+.tape.below { transform: translate(-50%, 12px); }
+.tape.off, .tape.covered { visibility: hidden; }
 
 /* Ladder (design doc §7.1, §9) */
 .ladder { display: flex; flex-direction: column; gap: 2px; }

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 
 /** Pixel geometry of the ring, so the stroke stays a clean 2 px circle at any map size. */
 export function ringGeometry(c: { cx: number; cy: number; r: number }, mapPx: number, padPx = 12) {
-  const rPx = c.r * mapPx + padPx;
+  const rPx = Math.max(c.r * mapPx + padPx, 24); // rounds on one spot: the ring must still clear the 22 px dot
   const size = 2 * (rPx + 4);
   return { rPx, size, left: c.cx * mapPx - size / 2, top: c.cy * mapPx - size / 2, length: 2 * Math.PI * rPx };
 }

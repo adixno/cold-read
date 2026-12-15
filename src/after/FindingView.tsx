@@ -3,8 +3,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PlayerRef } from '../types';
 import type { Finding } from '../lib/summary';
 import { Portrait } from '../board/Portrait';
-import { Ring } from '../board/Ring';
-import { useMapSize } from '../board/MapCanvas';
+import { Ring, ringGeometry } from '../board/Ring';
+import { useCoverTapes, useMapSize } from '../board/MapCanvas';
 import { placeBox, stackLabels } from '../board/relax';
 import { Roll } from '../board/Roll';
 import { clock, findingRing } from './model';
@@ -22,6 +22,7 @@ export function FindingView({ finding, player, animate }: { finding: Finding; pl
   const { stackOf, tags } = size ? stackLabels(pts.map((p) => ({ id: String(p.round), x: p.x, y: p.y })), size) : { stackOf: {} as Record<string, string>, tags: {} };
   const [landed, setLanded] = useState(animate ? 0 : pts.length);
   const who = useRef<HTMLSpanElement>(null);
+  const cover = useCoverTapes();
   const [boxAt, setBoxAt] = useState<{ left: number; top: number } | null>(null);
 
   useEffect(() => {
@@ -38,11 +39,20 @@ export function FindingView({ finding, player, animate }: { finding: Finding; pl
     if (!el || !canvas || !size) return;
     const o = canvas.getBoundingClientRect();
     const rel = (r: DOMRect) => ({ x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height });
-    const avoid = [...canvas.querySelectorAll('.tape, .rd-stack')].map((t) => rel(t.getBoundingClientRect()))
-      .concat(pts.map((p) => ({ x: p.x * size - 11, y: p.y * size - 11, w: 22, h: 22 })));
-    const at = placeBox({ x: ring.cx * size, y: ring.cy * size, r: ring.r * size + 12 }, { w: el.offsetWidth, h: el.offsetHeight }, size, avoid);
+    // covering a dot or a round list hides data; covering a callout only hides context
+    const avoid = [...canvas.querySelectorAll('.tape:not(.off):not(.covered), .rd-stack')].map((t) => ({ ...rel(t.getBoundingClientRect()), weight: t.classList.contains('rd-stack') ? 8 : t.classList.contains('site') ? 4 : 1 }))
+      .concat(pts.map((p) => ({ x: p.x * size - 11, y: p.y * size - 11, w: 22, h: 22, weight: 8 })));
+    const at = placeBox({ x: ring.cx * size, y: ring.cy * size, r: ringGeometry(ring, size).rPx }, { w: el.offsetWidth, h: el.offsetHeight }, size, avoid, 10, size < 520);
     if (!boxAt || at.left !== boxAt.left || at.top !== boxAt.top) setBoxAt(at);
+    // tapes the box, a round list or a dot hides by a fifth or more
+    const over = [{ x: at.left, y: at.top, w: el.offsetWidth, h: el.offsetHeight }, ...[...canvas.querySelectorAll('.rd-stack, .findingview .rd')].map((t) => rel(t.getBoundingClientRect()))];
+    const ov = (a: { x: number; y: number; w: number; h: number }, b: typeof a) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+    cover([...canvas.querySelectorAll<HTMLElement>('.tape:not(.site)')].filter((t) => {
+      const r = rel(t.getBoundingClientRect());
+      return over.some((o) => ov(r, o) >= 0.2 * r.w * r.h);
+    }).map((t) => t.dataset.name!));
   });
+  useEffect(() => () => cover([]), [cover]);
 
   const counted = pts.slice(0, landed).filter((p) => p.counted).length;
   const stacks = new Map<string, typeof pts>();

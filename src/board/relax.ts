@@ -73,20 +73,45 @@ const overlap = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x + a.w, b.x + b.w)
  * the ring, `gapPx` away, whichever stays on the map and covers the least area of `avoid` (callout tapes, dots).
  * Ties keep the earlier side. All in px of the map; returns the box's top-left corner.
  */
-export function placeBox(ring: { x: number; y: number; r: number }, box: { w: number; h: number }, mapPx: number, avoid: Rect[], gapPx = 10) {
-  const d = ring.r + gapPx;
+export function placeBox(ring: { x: number; y: number; r: number }, box: { w: number; h: number }, mapPx: number, avoid: (Rect & { weight?: number })[], gapPx = 10, mapCorners = false) {
+  const d = ring.r + gapPx, k = d * Math.SQRT1_2;
   const cands = [
     { x: ring.x + d, y: ring.y - box.h / 2 },
     { x: ring.x - d - box.w, y: ring.y - box.h / 2 },
     { x: ring.x - box.w / 2, y: ring.y + d },
     { x: ring.x - box.w / 2, y: ring.y - d - box.h },
+    { x: ring.x + k, y: ring.y - k - box.h }, // corners, touching the ring at 45°
+    { x: ring.x + k, y: ring.y + k },
+    { x: ring.x - k - box.w, y: ring.y - k - box.h },
+    { x: ring.x - k - box.w, y: ring.y + k },
   ];
+  // small maps: the box rarely fits beside the ring, and the map's corners are empty space outside the playable area
+  if (mapCorners) for (const x of [6, mapPx - box.w - 6]) for (const y of [6, mapPx - box.h - 6]) cands.push({ x, y });
   const cost = (c: { x: number; y: number }) => {
     const r = { ...c, ...box };
     const outside = box.w * box.h - overlap(r, { x: 0, y: 0, w: mapPx, h: mapPx });
-    return outside * 10 + avoid.reduce((s, a) => s + overlap(r, a), 0);
+    return outside * 10 + avoid.reduce((s, a) => s + overlap(r, a) * (a.weight ?? 1), 0);
   };
   let best = cands[0];
   for (const c of cands.slice(1)) if (cost(c) < cost(best)) best = c;
   return { left: Math.round(best.x), top: Math.round(best.y) };
+}
+
+/**
+ * Callout tapes that would overlap (7 of 10 real maps have such pairs, e.g. Haven Mid Courtyard / Mid Window).
+ * Tapes are taken in the given order (sites and the hot callout first); each keeps its spot above its point if that
+ * is clear of the tapes kept so far, else flips to `flipPx` lower (below its point), else is hidden. Fixed tapes
+ * (site letters) always stay. Returns only the tapes that move or hide.
+ */
+export function dodgeTapes(tapes: { id: string; r: Rect; fixed?: boolean }[], flipPx: (r: Rect) => number): Record<string, 'below' | 'off'> {
+  const kept: Rect[] = [];
+  const out: Record<string, 'below' | 'off'> = {};
+  const grow = (r: Rect) => ({ x: r.x - 1, y: r.y - 1, w: r.w + 2, h: r.h + 2 }); // offset* sizes are rounded to whole px
+  for (const t of tapes) {
+    const at = grow(t.r), below = { ...at, y: at.y + flipPx(t.r) };
+    if (t.fixed || !kept.some((k) => hits(at, k))) kept.push(at);
+    else if (!kept.some((k) => hits(below, k))) { kept.push(below); out[t.id] = 'below'; }
+    else out[t.id] = 'off';
+  }
+  return out;
 }
