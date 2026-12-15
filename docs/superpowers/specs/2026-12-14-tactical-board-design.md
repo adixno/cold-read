@@ -245,7 +245,7 @@ The question: "What will this opponent do on this map, and how sure are we?"
 **Side panel:**
 - Title "How {opponent} plays {map}".
 - A meta line: games, rounds, dates.
-- The spots as a ranked list. Each row shows its label, rounds, and share against the league.
+- The spots as a ranked list. Each row shows its label, rounds, and share against the league, as text and as two short bars (theirs, yellow only on *Their habit* rows; the league's, muted). Chosen 15 Dec from three layout mockups.
 - Selecting a spot shows the **rounds behind it** on the map, the same way as the After finding view: numbered dots labelled by game and round, and a ring around them. This needs §8.5.
 
 **Below the side panel:**
