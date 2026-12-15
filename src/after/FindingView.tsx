@@ -37,7 +37,7 @@ export function FindingView({ finding, player, animate }: { finding: Finding; pl
     if (!el || !canvas || !size) return;
     const o = canvas.getBoundingClientRect();
     const rel = (r: DOMRect) => ({ x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height });
-    const avoid = [...canvas.querySelectorAll('.tape, .rd-stack')].map((t) => rel(t.getBoundingClientRect()))
+    const avoid = [...canvas.querySelectorAll('.tape:not(.off), .rd-stack')].map((t) => rel(t.getBoundingClientRect()))
       .concat(pts.map((p) => ({ x: p.x * size - 11, y: p.y * size - 11, w: 22, h: 22 })));
     const at = placeBox({ x: ring.cx * size, y: ring.cy * size, r: ring.r * size + 12 }, { w: el.offsetWidth, h: el.offsetHeight }, size, avoid);
     if (!boxAt || at.left !== boxAt.left || at.top !== boxAt.top) setBoxAt(at);

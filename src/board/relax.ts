@@ -90,3 +90,22 @@ export function placeBox(ring: { x: number; y: number; r: number }, box: { w: nu
   for (const c of cands.slice(1)) if (cost(c) < cost(best)) best = c;
   return { left: Math.round(best.x), top: Math.round(best.y) };
 }
+
+/**
+ * Callout tapes that would overlap (7 of 10 real maps have such pairs, e.g. Haven Mid Courtyard / Mid Window).
+ * Tapes are taken in the given order (sites and the hot callout first); each keeps its spot above its point if that
+ * is clear of the tapes kept so far, else flips to `flipPx` lower (below its point), else is hidden. Fixed tapes
+ * (site letters) always stay. Returns only the tapes that move or hide.
+ */
+export function dodgeTapes(tapes: { id: string; r: Rect; fixed?: boolean }[], flipPx: (r: Rect) => number): Record<string, 'below' | 'off'> {
+  const kept: Rect[] = [];
+  const out: Record<string, 'below' | 'off'> = {};
+  const grow = (r: Rect) => ({ x: r.x - 1, y: r.y - 1, w: r.w + 2, h: r.h + 2 }); // offset* sizes are rounded to whole px
+  for (const t of tapes) {
+    const at = grow(t.r), below = { ...at, y: at.y + flipPx(t.r) };
+    if (t.fixed || !kept.some((k) => hits(at, k))) kept.push(at);
+    else if (!kept.some((k) => hits(below, k))) { kept.push(below); out[t.id] = 'below'; }
+    else out[t.id] = 'off';
+  }
+  return out;
+}

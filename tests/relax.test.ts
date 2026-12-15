@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeBox, stackLabels } from '../src/board/relax';
+import { dodgeTapes, placeBox, stackLabels } from '../src/board/relax';
 
 describe('stackLabels', () => {
   it('stacks a pair of overlapping labels and never moves a label off its dot', () => {
@@ -60,5 +60,20 @@ describe('stack lists', () => {
     expect(free.y).toBeGreaterThan(350);
     const blocked = stackLabels([...pile, { id: '8', x: 0.5, y: 0.535 }], 700).tags['1'];
     expect(blocked.y + blocked.h).toBeLessThan(350);
+  });
+});
+
+describe('dodgeTapes', () => {
+  const r = (x: number, y: number) => ({ x, y, w: 80, h: 16 });
+  const flip = (q: { h: number }) => q.h + 24;
+  it('keeps tapes that do not touch', () => {
+    expect(dodgeTapes([{ id: 'a', r: r(0, 0) }, { id: 'b', r: r(200, 0) }], flip)).toEqual({});
+  });
+  it('flips the later of two overlapping tapes below its point', () => {
+    expect(dodgeTapes([{ id: 'a', r: r(0, 0) }, { id: 'b', r: r(40, 4) }], flip)).toEqual({ b: 'below' });
+  });
+  it('hides a tape with no clear spot, and never moves a fixed one', () => {
+    const out = dodgeTapes([{ id: 'site', r: r(40, 44), fixed: true }, { id: 'a', r: r(0, 0) }, { id: 'b', r: r(30, 2) }, { id: 'c', r: r(60, 4) }], flip);
+    expect(out).toEqual({ b: 'off', c: 'off' });
   });
 });
