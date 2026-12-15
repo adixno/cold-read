@@ -12,3 +12,4 @@ test-results
 *.duckdb
 *.duckdb.wal
 stl-hackathon-2026-grid-starter/
+__pycache__/
