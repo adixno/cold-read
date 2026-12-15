@@ -78,7 +78,7 @@
 .maphead { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-height: 24px; margin-bottom: 12px; }
 .maphead b { font-weight: 600; font-size: 16px; }
 .maphead span { color: var(--t2); font-size: 13px; }
-.board-title { font-weight: 700; font-size: 40px; line-height: 1; margin: 0; }
+.board-title { font-weight: 700; font-size: 40px; line-height: 1; margin: 0; text-wrap: balance; }
 .meta { color: var(--t2); margin: 8px 0 0; font-size: 14px; text-wrap: pretty; }
 .meta b { font-weight: 600; } .meta .won { color: var(--ally); } .meta .lost { color: var(--enemy); }
 .board-msg { padding: 32px; }

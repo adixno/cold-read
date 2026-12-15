@@ -64,3 +64,4 @@
 .before-below .table { display: block; max-width: 100%; overflow-x: auto; } /* wide tables scroll in their panel, never the page */
 .standard h2 { font-size: 18px; margin: 0 0 6px; }
 @media (prefers-reduced-motion: reduce) { .tick svg, .fopt, .spotlist .row { transition: none; } }
+.standard li, .standard p { text-wrap: pretty; }
