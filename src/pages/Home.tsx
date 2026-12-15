@@ -1,56 +1,72 @@
+import './pages.css';
 import { Link } from 'react-router-dom';
-import { LABELS } from '../lib/format';
-import { useIndex } from '../lib/data';
-import { TeamLogo } from '../components/TeamLogo';
-import { Card, LabelBadge } from '../components/ui';
+import type { Index, MatchFile } from '../types';
+import { useForcedEmpty, useIndex, useJson } from '../lib/data';
+import { fmtDate } from '../lib/format';
+import { buildFindings, findingSentence, type Finding } from '../lib/summary';
+import { MapCanvas } from '../board/MapCanvas';
+import { FindingView } from '../after/FindingView';
+import { ErrorBox } from '../components/ui';
+
+/** The reviewed match with the latest date (index order is not date order). */
+export const lastMatch = (index: Index) => [...index.matches].sort((a, b) => b.date.localeCompare(a.date))[0];
+
+/** Every round of the finding's half, counted ones marked (design doc §7.6; strip from Home mockup C). */
+function Strip({ f }: { f: Finding }) {
+  const first = f.half === 1 ? 1 : 13;
+  const rounds = Array.from({ length: f.of }, (_, k) => first + k);
+  return (
+    <div className="strip" aria-hidden="true">
+      {rounds.map((r) => <span key={r} className={`cond${f.rounds.includes(r) ? ' on' : ''}`}>{r}</span>)}
+    </div>
+  );
+}
+
+function Still({ id }: { id: string }) {
+  const index = useIndex();
+  const info = index.matches.find((m) => m.id === id)!;
+  const opp = index.opponents.find((o) => o.id === info.opponentId);
+  const map = index.maps.find((m) => m.id === info.mapId);
+  const { data, error, retry } = useJson<MatchFile>(`matches/${id}.json`);
+  const forcedEmpty = useForcedEmpty();
+  if (error) return <ErrorBox message={error} onRetry={retry} />;
+  if (!data) return <div className="home-map sk" role="status" aria-label="Loading our last match" />;
+  const f = forcedEmpty ? undefined : buildFindings(data)[0];
+  const player = f && data.players.find((p) => p.id === f.player);
+  const meta = `Last match · ${map?.name ?? info.mapId} vs ${opp?.name ?? info.opponentId} · ${fmtDate(info.date)} · ${info.scoreHome}–${info.scoreAway}`;
+  return (
+    <figure className="home-still">
+      <div className="home-map">
+        <MapCanvas mapId={data.mapId} hideCallout={f?.spot ?? null}>
+          {f && player && <FindingView finding={f} player={player} animate={false} />}
+        </MapCanvas>
+      </div>
+      <figcaption>
+        {f && player ? (
+          <>
+            <p className="home-claim">{findingSentence(f, `${player.name} (${player.agent})`)} in {f.rounds.length} of {f.of} {f.side} rounds of the {f.half === 1 ? 'first' : 'second'} half.</p>
+            <Strip f={f} />
+          </>
+        ) : <p className="home-claim">No spot was used in 3 or more rounds of a half in our last match.</p>}
+        <p className="home-meta">{meta}</p>
+      </figcaption>
+    </figure>
+  );
+}
 
 export default function Home() {
   const index = useIndex();
+  const last = lastMatch(index);
   return (
-    <>
-      <section className="hero" aria-label="Cold Read">
-        <div className="hero-sun" aria-hidden="true" />
-        <div className="hero-title">
-          <h1>Cold Read</h1>
-          <p className="hero-sub">Scout the opponent before the match, and see where your own team got readable after it. Every spot shows the rounds behind it.</p>
+    <div className="homepage">
+      <div className="home-words">
+        <h1>Cold Read shows where a team gets readable, round by round, with the rounds behind every claim.</h1>
+        <div className="home-acts">
+          {last && <Link className="btn primary cut" to={`/after?match=${last.id}`}>Review our last match</Link>}
+          <Link className="btn" to="/before">Scout an opponent</Link>
         </div>
-      </section>
-      <div className="homecards">
-        <Link className="bigcard" to="/before">
-          <h2>Before match</h2>
-          <p>Where an opponent puts trips and sentinel utility, who holds the Operator, and which habits are really theirs.</p>
-          <span className="go">Scout an opponent →</span>
-        </Link>
-        <Link className="bigcard" to="/after">
-          <h2>After match</h2>
-          <p>A round-by-round timeline of your own match: who reused a spot an opponent could read, with a minimap per round.</p>
-          <span className="go">Review a match →</span>
-        </Link>
       </div>
-
-      <Card title="Every spot says how sure we are">
-        <ul className="plain nobullets">
-          {(['habit', 'standard', 'too_few'] as const).map((l) => (
-            <li key={l}><LabelBadge label={l} showCount={false} /> {LABELS[l].blurb}</li>
-          ))}
-        </ul>
-        <p className="muted small">Labels always come with the number of rounds behind them.</p>
-      </Card>
-
-      <Card title={index.demo ? 'Demo teams' : 'Teams in this data set'}>
-        <ul className="teamlist">
-          <li><TeamLogo brand={index.homeBrand} size={30} /> {index.homeTeam} <span className="muted small">(your team)</span></li>
-          {index.opponents.map((o) => <li key={o.id}><TeamLogo brand={o} size={30} /> {o.name}</li>)}
-        </ul>
-        <p className="muted small">{index.demo ? 'Fabricated teams and crests.' : 'Team crests are generated placeholders from team initials, not official logos.'} {index.opponents.length} opponents · {index.maps.length} maps · {index.matches.length} {index.demo ? 'demo ' : ''}matches.</p>
-      </Card>
-
-      <div className="linkrow">
-        <Link className="btn primary" to="/demo">{index.demo ? 'Demo guide: every use case' : 'Every use case, one click away'}</Link>
-        <Link to="/report">Scouting report (printable)</Link>
-        <Link to="/methodology">Methodology</Link>
-        <Link to="/track-record">Track record</Link>
-      </div>
-    </>
+      {last && <Still id={last.id} />}
+    </div>
   );
 }

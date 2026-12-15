@@ -13,10 +13,9 @@ test('demo walkthrough', async ({ page }) => {
   const errors = watchErrors(page);
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Cold Read', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Cold Read shows where a team gets readable/, level: 1 })).toBeVisible();
   await expect(page.getByText("Demo data", { exact: true }).first()).toBeVisible();
   await expect(page.locator('main').getByText('51%')).toHaveCount(0); // headline stat removed from home
-  await expect(page.locator('main .logo-svg').first()).toBeVisible(); // team crests
 
   // Before match (Tactical board, design doc §7.2)
   await page.getByRole('link', { name: 'Scout an opponent' }).click();

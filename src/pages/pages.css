@@ -1,0 +1,27 @@
+/* Home and the document pages: Track record, Method, Report, Demo guide (design doc §7.3-7.7).
+   Separation comes from space, surface steps and hairlines, not cards (§6 Corner cut). */
+
+/* Home (§7.6): layout A from the 15 Dec mockups, with mockup C's round strip */
+main:has(> .homepage) { padding: 0; max-width: none; }
+.homepage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: 64px; align-items: center; max-width: 1180px; margin: 0 auto; padding: 56px 40px 64px; min-height: calc(100svh - 52px - 80px); }
+.homepage h1 { font-size: 40px; font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; margin: 0; max-width: 18ch; text-wrap: balance; }
+.home-acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 40px; }
+.home-acts .btn { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; font-size: 16px; font-weight: 600; border: 0; border-radius: 0; text-decoration: none; }
+.home-acts .btn:not(.primary) { background: var(--s2); color: var(--t1); }
+@media (hover: hover) { .home-acts .btn:not(.primary):hover { background: var(--s3); } }
+.home-acts .btn:active { transform: scale(.97); }
+.home-still { margin: 0; min-width: 0; }
+.home-map { width: 100%; max-width: 520px; }
+.home-map.sk { aspect-ratio: 1; background: var(--s1); }
+.home-claim { font-size: 17px; line-height: 1.45; margin: 16px 0 0; }
+.home-meta { color: var(--t3); font-size: 13px; font-weight: 500; margin: 12px 0 0; }
+.strip { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 14px; }
+.strip span { width: 26px; height: 30px; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: var(--t3); background: var(--s1); }
+.strip span.on { background: var(--read); color: var(--bg); font-weight: 700; }
+@media (max-width: 999px) {
+  .homepage { grid-template-columns: minmax(0, 1fr); gap: 40px; padding: 40px 24px 48px; min-height: 0; }
+}
+@media (max-width: 699px) {
+  .homepage { padding: 28px 16px 40px; }
+  .homepage h1 { font-size: 30px; }
+}
