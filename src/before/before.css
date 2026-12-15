@@ -1,0 +1,14 @@
+/* Before the match map layers (design doc §7.2). Tokens only; diamonds are rotated squares (transform), not clip-path. */
+.mk { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; padding: 0; border: 0; background: none; transform: rotate(45deg); display: grid; place-items: center; cursor: pointer; z-index: 2; transition: transform 140ms var(--ease); }
+.mk:active { transform: rotate(45deg) scale(.97); }
+.mk > span { transform: rotate(-45deg); font-size: 11px; font-weight: 700; font-stretch: 75%; color: var(--bg); }
+.mk.habit { background: var(--read); box-shadow: 0 1px 3px var(--read-shadow); }
+.mk.standard { border: 2px solid var(--t2); background: rgba(18, 17, 16, .6); }
+.mk.too_few { border: 2px dashed var(--t3); background: rgba(18, 17, 16, .4); }
+.mk.sel { outline: 2px solid var(--t1); outline-offset: 3px; }
+.mk:focus-visible { outline: 2px solid var(--t1); outline-offset: 3px; }
+.disc { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; background: var(--t2); opacity: .18; pointer-events: none; }
+.spotrounds { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.sd { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--read); box-shadow: 0 0 0 2px var(--bg); }
+.sd-tag { position: absolute; display: flex; justify-content: center; gap: 6px; padding: 1px 6px; background: rgb(18, 17, 16); color: var(--read); font-size: 12px; font-weight: 700; font-stretch: 75%; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .mk { transition: none; } }

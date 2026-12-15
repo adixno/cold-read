@@ -14,7 +14,7 @@ export function visibleTapes(callouts: Callout[], o: { narrow: boolean; hot: str
     .map((c) => ({ ...c, label: / Site$/.test(c.name) ? c.name.replace(/ Site$/, '') : c.name, site: / Site$/.test(c.name) }));
 }
 
-const SizeCtx = createContext(0);
+export const SizeCtx = createContext(0); // exported so tests can give children a map width
 /** Rendered map width in px, for children that place things in pixels (ring, label spacing). */
 export const useMapSize = () => useContext(SizeCtx);
 
