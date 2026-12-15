@@ -1,14 +1,66 @@
 /* Before the match map layers (design doc §7.2). Tokens only; diamonds are rotated squares (transform), not clip-path. */
-.mk { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; padding: 0; border: 0; background: none; transform: rotate(45deg); display: grid; place-items: center; cursor: pointer; z-index: 2; transition: transform 140ms var(--ease); }
-.mk:active { transform: rotate(45deg) scale(.97); }
-.mk > span { transform: rotate(-45deg); font-size: 11px; font-weight: 700; font-stretch: 75%; color: var(--bg); }
-.mk.habit { background: var(--read); box-shadow: 0 1px 3px var(--read-shadow); }
-.mk.standard { border: 2px solid var(--t2); background: rgba(18, 17, 16, .6); }
-.mk.too_few { border: 2px dashed var(--t3); background: rgba(18, 17, 16, .4); }
-.mk.sel { outline: 2px solid var(--t1); outline-offset: 3px; }
-.mk:focus-visible { outline: 2px solid var(--t1); outline-offset: 3px; }
+.sm { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; padding: 0; border: 0; background: none; transform: rotate(45deg); display: grid; place-items: center; cursor: pointer; z-index: 2; transition: transform 140ms var(--ease); }
+.sm:active { transform: rotate(45deg) scale(.97); }
+.sm > span { transform: rotate(-45deg); font-size: 11px; font-weight: 700; font-stretch: 75%; color: var(--bg); }
+.sm.habit { background: var(--read); box-shadow: 0 1px 3px var(--read-shadow); }
+.sm.standard { border: 2px solid var(--t2); background: rgba(18, 17, 16, .6); }
+.sm.too_few { border: 2px dashed var(--t3); background: rgba(18, 17, 16, .4); }
+.sm.sel { outline: 2px solid var(--t1); outline-offset: 3px; }
+.sm:focus-visible { outline: 2px solid var(--t1); outline-offset: 3px; }
 .disc { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; background: var(--t2); opacity: .18; pointer-events: none; }
 .spotrounds { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
 .sd { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--read); box-shadow: 0 0 0 2px var(--bg); }
 .sd-tag { position: absolute; display: flex; justify-content: center; gap: 6px; padding: 1px 6px; background: rgb(18, 17, 16); color: var(--read); font-size: 12px; font-weight: 700; font-stretch: 75%; white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) { .mk { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sm { transition: none; } }
+
+/* filters column (design doc §7.2, §9): one tab stop per group; generous spacing (plan 2 Global Constraints) */
+.fcol { display: flex; flex-direction: column; }
+.fh { font-size: 13px; font-weight: 600; color: var(--t2); margin: 18px 0 8px; }
+.fh:first-child { margin-top: 0; }
+.fgroup { display: flex; flex-direction: column; gap: 2px; }
+.fgroup.sub { padding-left: 14px; margin-top: 4px; }
+.fopt { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: 0; background: none; color: var(--t1); font: inherit; font-size: 14px; text-align: left; cursor: pointer; white-space: nowrap; transition: background-color 120ms ease; }
+.fopt .fl { flex: 1; }
+.fopt .n { color: var(--t2); font-stretch: 75%; font-weight: 600; }
+.fopt.on { background: var(--s2); font-weight: 600; }
+.fopt[role="radio"].on { box-shadow: inset 2px 0 0 var(--t1); }
+.fopt:disabled { color: var(--t3); cursor: default; }
+.fopt:disabled .n { color: var(--t3); }
+@media (hover: hover) { .fopt:not(:disabled):not(.on):hover { background: var(--s1); } }
+.fopt:active:not(:disabled) { transform: scale(.97); }
+.tick { width: 14px; height: 14px; flex: none; border: 1.5px solid var(--t2); display: grid; place-items: center; }
+.tick svg { width: 12px; height: 12px; fill: none; stroke: var(--bg); stroke-width: 2; stroke-dasharray: 14; stroke-dashoffset: 14; transition: stroke-dashoffset 150ms var(--ease); }
+.fopt.on .tick { background: var(--t1); border-color: var(--t1); }
+.fopt.on .tick svg { stroke-dashoffset: 0; }
+.fselect { width: 100%; }
+.freset { margin-top: 24px; align-self: flex-start; }
+
+/* side panel */
+.board-side .note { color: var(--t1); background: var(--s2); padding: 8px 12px; margin: 12px 0 0; font-size: 14px; }
+.layer { margin: 20px 0 16px; }
+.spotlist { border-top: 1px solid var(--rule); max-height: calc(100svh - 300px); overflow-y: auto; scrollbar-width: thin;
+  mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 32px), rgba(0,0,0,.6) calc(100% - 20px), rgba(0,0,0,.25) calc(100% - 9px), transparent 100%); }
+.spotlist .row { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; column-gap: 14px; row-gap: 10px; align-items: center; width: 100%; padding: 12px 12px 14px; border: 0; border-bottom: 1px solid var(--rule); background: none; color: var(--t1); font: inherit; text-align: left; cursor: pointer; transition: background-color 120ms ease; }
+@media (hover: hover) { .spotlist .row:not(.sel):hover { background: var(--s1); } }
+.spotlist .row.sel { background: var(--s2); width: calc(100% + 4px); } /* highlights stick out */
+.spotlist .nm { display: flex; flex-direction: column; font-weight: 600; font-size: 15px; min-width: 0; }
+.spotlist .nm small, .spotlist .nums small { color: var(--t2); font-weight: 400; font-size: 13px; }
+.spotlist .nums { display: flex; flex-direction: column; align-items: flex-end; font-size: 14px; white-space: nowrap; }
+.spotlist .nums b { font-size: 17px; font-stretch: 75%; }
+.spotlist .bars { grid-column: 2 / 4; display: flex; flex-direction: column; gap: 3px; }
+.bar { display: block; height: 5px; min-width: 2px; }
+.bar.them { background: var(--t2); }
+.row:has(.sm.habit) .bar.them { background: var(--read); }
+.bar.lg { background: var(--t3); opacity: .7; }
+.sm.mini { position: relative; margin: 0; width: 16px; height: 16px; cursor: inherit; }
+.sm.mini > span { font-size: 9px; }
+.empty-spots { padding: 16px 0; color: var(--t2); display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.brief { display: inline-block; margin-top: 20px; }
+.cap { color: var(--t3); font-size: 13px; font-weight: 500; margin: 10px 0 0; }
+
+/* below the side panel */
+.before-below { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
+@media (min-width: 1200px) { .before-below { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 28px 40px; align-items: start; } }
+.before-below .table { display: block; max-width: 100%; overflow-x: auto; } /* wide tables scroll in their panel, never the page */
+.standard h2 { font-size: 18px; margin: 0 0 6px; }
+@media (prefers-reduced-motion: reduce) { .tick svg, .fopt, .spotlist .row { transition: none; } }

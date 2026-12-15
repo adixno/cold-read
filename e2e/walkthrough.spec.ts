@@ -18,12 +18,11 @@ test('demo walkthrough', async ({ page }) => {
   await expect(page.locator('main').getByText('51%')).toHaveCount(0); // headline stat removed from home
   await expect(page.locator('main .logo-svg').first()).toBeVisible(); // team crests
 
-  // Before match
+  // Before match (Tactical board, design doc §7.2)
   await page.getByRole('link', { name: 'Scout an opponent' }).click();
-  await expect(page.getByRole('heading', { name: /Before match/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Demo Team Alpha/ }).first()).toBeVisible();
-  await page.locator('.spot').first().click();
-  await expect(page.getByText('When in the round').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^How Demo Team Alpha plays/, level: 1 })).toBeVisible();
+  await page.locator('.spotlist .row').first().click();
+  await expect(page.locator('.spotlist .row').first()).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('Why this label:')).toBeVisible();
 
   // evidence modal
@@ -33,34 +32,25 @@ test('demo walkthrough', async ({ page }) => {
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
 
-  // legend popover
-  await page.getByRole('button', { name: 'Legend' }).click();
-  await expect(page.getByText('How to read the map')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByText('How to read the map')).toBeHidden();
-
-  // charts
-  await expect(page.locator('figure.chart').first()).toBeVisible();
-
   // topbar selectors drive the page
   await page.getByLabel('Opponent (top bar)').selectOption('bravo');
   await expect(page).toHaveURL(/opp=bravo/);
-  await expect(page.locator('main').getByText(/Demo Team Bravo on Haven/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'How Demo Team Bravo plays Haven', level: 1 })).toBeVisible();
   await page.getByLabel('Map (top bar)').selectOption('bind');
   await expect(page).toHaveURL(/map=bind/);
 
-  // side + category + filters
-  await page.getByRole('tab', { name: 'Attack' }).click();
+  // side + utility + player filters
+  await page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: 'Attack' }).click();
   await expect(page).toHaveURL(/side=attack/);
-  await page.getByLabel('Utility', { exact: true }).selectOption('smoke');
-  await expect(page.locator('.spot').first()).toBeVisible();
-  await page.getByLabel('Player', { exact: true }).selectOption({ index: 1 });
-  await expect(page.locator('.spot').first()).toBeVisible();
+  await page.getByRole('radiogroup', { name: 'Utility' }).getByRole('radio', { name: /^Smokes/ }).click();
+  await expect(page.locator('.board-map .sm').first()).toBeVisible();
+  await page.getByLabel('Player or agent').selectOption({ index: 1 });
+  await expect(page.locator('.board-map .sm').first()).toBeVisible();
 
   // thin map: all too few
   await page.goto('/before?opp=alpha&map=ascent');
-  await expect(page.locator('.spot-habit')).toHaveCount(0);
-  await expect(page.getByText(/Too few rounds/).first()).toBeVisible();
+  await expect(page.locator('.board-map .sm.habit')).toHaveCount(0);
+  await expect(page.locator('.board-map .sm.too_few').first()).toBeVisible();
 
   // empty filter combination shows guidance
   await page.goto('/before?opp=alpha&map=haven&side=defence&cat=sentinel&player=Tarn');
@@ -145,7 +135,7 @@ test('every demo guide link renders', async ({ page, context }) => {
       const state = new URL(h, 'http://x').searchParams.get('state');
       if (!state) {
         await expect(p.locator('.state-error')).toHaveCount(0);
-        if (h.startsWith('/before')) await expect(p.locator('.spot, .state-empty').first()).toBeVisible();
+        if (h.startsWith('/before')) await expect(p.locator('.board-map .sm, .empty-spots').first()).toBeVisible();
         if (h.startsWith('/after')) await expect(p.locator('.rung').first()).toBeVisible();
         if (h.startsWith('/report')) await expect(p.locator('.report-page').first()).toBeVisible();
       }

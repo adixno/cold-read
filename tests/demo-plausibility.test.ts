@@ -70,6 +70,15 @@ describe('demo scouting files: the rounds behind every spot sit on the floor', (
     });
   }
 
+  it('no demo spot name repeats within one side and utility type', () => {
+    for (const f of files) {
+      const s = JSON.parse(readFileSync(`public/data/scouting/${f}`, 'utf8')) as ScoutingFile;
+      const seen = new Map<string, number>();
+      for (const sp of s.spots) { const k = `${sp.side} ${sp.category} ${sp.name}`; seen.set(k, (seen.get(k) ?? 0) + 1); }
+      expect([...seen].filter(([, n]) => n > 1).map(([k]) => `${f}: ${k}`)).toEqual([]);
+    }
+  });
+
   it('the demo index lists every map in src/data/maps, and some map has no games for anyone', () => {
     const index = JSON.parse(readFileSync('public/data/index.json', 'utf8')) as Index;
     const repoMaps = readdirSync('src/data/maps').map((f) => f.replace('.json', '')).sort();

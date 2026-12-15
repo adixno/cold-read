@@ -67,11 +67,6 @@
 .swap { display: inline-flex; align-items: center; gap: 8px; transition: transform 120ms var(--ease); }
 .swap-in { display: inline-block; animation: swap-in 160ms var(--ease); }
 @keyframes swap-in { from { opacity: 0; transform: translateY(4px); } }
-/* number roll (design doc §6 micro-interactions): each new count rises into place */
-.who .cn { display: inline-block; overflow: hidden; vertical-align: bottom; }
-.who .cn .roll { display: inline-block; animation: roll 200ms var(--ease); }
-@keyframes roll { from { opacity: 0; transform: translateY(60%); } }
-@media (prefers-reduced-motion: reduce) { .who .cn .roll { animation: none; } }
 .glyph.play { width: 0; height: 0; border-left: 8px solid currentColor; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
 .glyph.stop { width: 9px; height: 9px; background: currentColor; }
 .check path { fill: none; stroke: var(--ally); stroke-width: 2; stroke-dasharray: 14; stroke-dashoffset: 14; animation: draw 220ms var(--ease) forwards; }
@@ -88,15 +83,6 @@
 @media (prefers-reduced-motion: reduce) { .pl, .pl .portrait { transition: opacity 150ms ease; } .pl.act .portrait { transform: none; } .swap-in, .check path { animation: none; stroke-dashoffset: 0; } }
 
 /* Page frame */
-.maphead { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-height: 24px; margin-bottom: 12px; }
-.maphead b { font-weight: 600; font-size: 16px; }
-.maphead span { color: var(--t2); font-size: 13px; }
-.board-title { font-weight: 700; font-size: 40px; line-height: 1; margin: 0; }
-.meta { color: var(--t2); margin: 8px 0 0; font-size: 14px; text-wrap: pretty; }
-.meta b { font-weight: 600; } .meta .won { color: var(--ally); } .meta .lost { color: var(--enemy); }
-.board-msg { padding: 32px; }
-.skeleton .sk-row { height: 25px; margin-bottom: 2px; background: var(--s1); }
-.skeleton .sk-finding { height: 64px; background: var(--s1); margin-bottom: 4px; }
 @media (max-width: 699px) { .board-title { font-size: 32px; } .maphead { flex-direction: column; gap: 2px; } }
 
 .board .btn.swap { display: inline-flex; align-items: center; gap: 8px; }

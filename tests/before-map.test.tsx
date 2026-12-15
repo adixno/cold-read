@@ -18,10 +18,10 @@ const spots = [spot('A Tower', 'habit', 9, 0.3), spot('C Site', 'standard', 6, 0
 describe('SpotMarks', () => {
   it('spot marks: shapes by label', () => {
     const html = sized(<SpotMarks spots={spots} selectedId={null} onSelect={() => {}} layer="them" />);
-    expect(html.match(/class="mk habit/g)).toHaveLength(1);
-    expect(html).toMatch(/class="mk habit[^"]*"[^>]*>.*?>9</);
-    expect(html.match(/class="mk standard/g)).toHaveLength(1);
-    expect(html.match(/class="mk too_few/g)).toHaveLength(1);
+    expect(html.match(/class="sm habit/g)).toHaveLength(1);
+    expect(html).toMatch(/class="sm habit[^"]*"[^>]*>.*?>9</);
+    expect(html.match(/class="sm standard/g)).toHaveLength(1);
+    expect(html.match(/class="sm too_few/g)).toHaveLength(1);
     expect(html).toContain('aria-label="A Tower, Their habit, 9 rounds"');
     expect(html).toContain('aria-pressed="false"');
   });
@@ -41,7 +41,7 @@ describe('SpotRounds', () => {
   it('spot rounds: identical points', () => {
     const html = sized(<SpotRounds casts={[at(0.4, 0.4, 1, 1), at(0.4, 0.4, 1, 2), at(0.4, 0.4, 1, 3)]} animate={false} />);
     expect(html).toContain('class="ring"');
-    expect(html.match(/class="sd-tag"/g)).toHaveLength(1);
+    expect(html.match(/class="sd-tag/g)).toHaveLength(1);
     expect(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')).toContain('G1 R1 G1 R2 G1 R3');
   });
   it('spot rounds: 32 rounds', () => {
@@ -53,5 +53,24 @@ describe('SpotRounds', () => {
   it('spot rounds: text alternatives', () => {
     const html = sized(<SpotRounds casts={[at(0.4, 0.4, 1, 3)]} animate={false} />);
     expect(html).toContain('aria-label="Game 1 round 3, Ash, Trapwire, Buy phase"');
+  });
+});
+
+describe('SpotRounds tags', () => {
+  it('spot rounds: tags stay inside the map at the right edge', () => {
+    const html = renderToStaticMarkup(<SizeCtx.Provider value={300}><SpotRounds casts={[at(0.98, 0.5, 2, 14)]} animate={false} /></SizeCtx.Provider>);
+    const left = Number(html.match(/class="sd-tag[^>]*style="left:([\d.]+)px/)![1]);
+    const w = Number(html.match(/min-width:([\d.]+)px/)![1]);
+    expect(left + w).toBeLessThanOrEqual(300);
+  });
+});
+
+describe('SpotRounds clusters', () => {
+  it('spot rounds: a cluster of more than 6 rounds gets one short tag, not a list', () => {
+    const casts = Array.from({ length: 12 }, (_, i) => at(0.5, 0.5, 1 + Math.floor(i / 6), 1 + i));
+    const html = sized(<SpotRounds casts={casts} animate={false} />);
+    expect(html.match(/class="sd-tag/g)).toHaveLength(1);
+    expect(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')).toContain('12 rounds');
+    expect(html).not.toContain('>G1 R1<');
   });
 });

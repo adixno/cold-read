@@ -6,6 +6,8 @@ import { Ring } from '../board/Ring';
 import { stackLabels, stackTag } from '../board/relax';
 import { findingRing } from '../after/model';
 
+/** A cluster with more rounds than this shows "N rounds" instead of listing them; the rounds table lists every one. */
+const MAX_LISTED = 6;
 const timeLabel = (t: SpotCast['time']) => TIME_BUCKETS.find((b) => b.id === t)?.label ?? t;
 
 /**
@@ -29,10 +31,13 @@ export function SpotRounds({ casts, animate }: { casts: SpotCast[]; animate: boo
           aria-label={`Game ${p.c.g} round ${p.c.r}, ${p.c.player}, ${p.c.ability}, ${timeLabel(p.c.time)}`} />
       ))}
       {size > 0 && [...groups].map(([k, g]) => {
-        const tag = tags[k] ?? stackTag(g, size);
+        const many = g.length > MAX_LISTED;
+        const tag = many ? stackTag([{ id: `${g.length} rounds`, x: g[0].x, y: g[0].y }], size) : tags[k] ?? stackTag(g, size);
+        if (many) tag.y = stackTag(g, size).y; // under the whole cluster
+        const left = Math.max(0, Math.min(size - tag.w, tag.x)); // keep tags on the map, so narrow screens never scroll sideways
         return (
-          <span key={k} className="sd-tag" aria-hidden="true" style={{ left: tag.x, top: tag.y, minWidth: tag.w }}>
-            {g.map((p) => <span key={p.id}>{p.id}</span>)}
+          <span key={k} className={`sd-tag${many ? ' many' : ''}`} aria-hidden="true" style={{ left, top: tag.y, minWidth: tag.w }}>
+            {many ? <span>{g.length} rounds</span> : g.map((p) => <span key={p.id}>{p.id}</span>)}
           </span>
         );
       })}

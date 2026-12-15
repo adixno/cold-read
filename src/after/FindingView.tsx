@@ -6,6 +6,7 @@ import { Portrait } from '../board/Portrait';
 import { Ring } from '../board/Ring';
 import { useMapSize } from '../board/MapCanvas';
 import { placeBox, stackLabels } from '../board/relax';
+import { Roll } from '../board/Roll';
 import { clock, findingRing } from './model';
 
 /**
@@ -68,7 +69,7 @@ export function FindingView({ finding, player, animate }: { finding: Finding; pl
       })}
       <span ref={who} className={`who${landed > 0 && boxAt ? ' in' : ''}`} style={boxAt ?? { left: 0, top: 0 }}>
         <Portrait agent={player.agent} name={player.name} team={player.team} size={34} />
-        <span><b className="cond"><span className="cn"><span key={counted} className={animate ? 'roll' : undefined}>{counted}</span></span><small> of {finding.of}</small></b><span className="where">rounds at {finding.spot}</span></span>
+        <span><b className="cond"><Roll value={counted} animate={animate} /><small> of {finding.of}</small></b><span className="where">rounds at {finding.spot}</span></span>
       </span>
     </div>
   );

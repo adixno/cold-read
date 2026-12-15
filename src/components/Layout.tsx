@@ -76,7 +76,10 @@ export function Layout() {
               </label>
               <label className="inline">Map{' '}
                 <select aria-label="Map (top bar)" value={mapId} onChange={(e) => patch({ map: e.target.value, spot: undefined })}>
-                  {index.maps.filter((m) => (index.opponents.find((o) => o.id === opp)?.gamesOnMap[m.id] ?? 0) > 0).map((m) => <option key={m.id} value={m.id}>{m.name} ({index.opponents.find((o) => o.id === opp)?.gamesOnMap[m.id]})</option>)}
+                  {index.maps.map((m) => {
+                    const n = index.opponents.find((o) => o.id === opp)?.gamesOnMap[m.id] ?? 0;
+                    return <option key={m.id} value={m.id} disabled={n === 0}>{m.name} ({n === 0 ? 'no games' : n})</option>;
+                  })}
                   {pathname.startsWith('/report') && <option value="all">All maps</option>}
                 </select>
               </label>

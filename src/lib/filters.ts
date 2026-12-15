@@ -109,23 +109,3 @@ export function parseTimes(raw: string | null): TimeBucket[] {
   const valid = new Set(TIME_BUCKETS.map((b) => b.id as string));
   return raw.split(',').filter((t) => valid.has(t)) as TimeBucket[];
 }
-
-/** Casts per round in each time bucket for the filtered spots, opponent vs league. */
-export function timeProfile(filtered: FilteredSpot[], totalRounds: number, f: Filters, roster: Roster) {
-  const playerAgent = f.player !== 'all' ? roster.find((p) => p.name === f.player)?.agent : undefined;
-  return TIME_BUCKETS.map((b) => {
-    let opp = 0;
-    let league = 0;
-    for (const fs of filtered) {
-      opp += fs.casts.filter((c) => c.time === b.id).length;
-      for (const r of fs.spot.leagueRows) {
-        if (r.time !== b.id) continue;
-        if (f.agent !== 'all' && r.agent !== f.agent) continue;
-        if (f.player !== 'all' && r.agent !== playerAgent) continue;
-        if (f.ability !== 'all' && r.ability !== f.ability) continue;
-        league += r.share;
-      }
-    }
-    return { bucket: b, opp: totalRounds ? opp / totalRounds : 0, league };
-  });
-}

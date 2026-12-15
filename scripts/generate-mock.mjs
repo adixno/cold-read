@@ -144,11 +144,17 @@ function buildScouting(opp, map) {
   const roster = opp.roster.map(([name, agent]) => ({ name, agent }));
   const md = loadMap(map.id);
   // each template sits on a real callout of its side's half, near its site letter, so spots and their rounds are on the floor
-  const calloutFor = (side, zone, k) => {
+  // one callout per spot within a side and utility type, so no two spots share a name; null when the side runs out
+  const used = new Set();
+  const calloutFor = (side, zone, k, cat) => {
     const pool = side === 'defence' ? md.defenceSide : md.attackSide;
-    const near = pool.filter((c) => c.name.startsWith(`${zone} `));
-    const list = near.length ? near : pool;
-    return list[k % list.length];
+    const free = (list) => list.filter((c) => !used.has(`${side}-${cat}-${c.name}`));
+    const near = free(pool.filter((c) => c.name.startsWith(`${zone} `)));
+    const list = near.length ? near : free(pool);
+    if (!list.length) return null;
+    const c = list[k % list.length];
+    used.add(`${side}-${cat}-${c.name}`);
+    return c;
   };
 
   const gameList = Array.from({ length: games }, (_, i) => {
@@ -174,7 +180,9 @@ function buildScouting(opp, map) {
   for (const side of ['defence', 'attack']) {
     for (const z of map.sites) {
       (side === 'defence' ? DEF_TEMPLATES : ATT_TEMPLATES).forEach((t, k) => {
-        candidates.push({ side, zone: z, t, callout: calloutFor(side, z, k), L: r3(t.base[0] + rnd() * (t.base[1] - t.base[0])) });
+        const L = r3(t.base[0] + rnd() * (t.base[1] - t.base[0])); // drawn even when skipped, so other values stay put
+        const callout = calloutFor(side, z, k, t.cat);
+        if (callout) candidates.push({ side, zone: z, t, callout, L });
       });
     }
   }
