@@ -39,7 +39,10 @@ test('finding reveal and replay stay inside the frame budget', async ({ page }) 
 
   const reveal = await record(page, 'reveal', async () => {
     await findings.nth(1).click();
-    await expect(page.locator('.findingview .rd.in')).toHaveCount(await page.locator('.findingview .rd').count());
+    // wait for the new reveal to start before counting: right after the click the old finding's dots are still shown
+    const waiting = page.locator('.findingview .rd:not(.in)');
+    await expect(waiting).not.toHaveCount(0);
+    await expect(waiting).toHaveCount(0);
     await page.waitForTimeout(400); // last dot's 300 ms transition
   });
 

@@ -168,7 +168,7 @@ test('ladder: keyboard', async ({ page }) => {
 });
 
 test('portrait: falls back to initials', async ({ page }) => {
-  await page.route('https://media.valorant-api.com/**', (route) => route.fulfill({ status: 404, body: '' }));
+  await page.route('**/agents/*.png', (route) => route.fulfill({ status: 404, body: '' }));
   await page.goto('/after?match=demo-m1');
   await expect(finding(page).first().locator('.portrait .initials')).toBeVisible();
   await expect(finding(page).first().locator('.portrait img')).toHaveCount(0);

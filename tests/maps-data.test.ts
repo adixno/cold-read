@@ -36,8 +36,12 @@ describe('per-map data from valorant-api', () => {
     }
   });
 
-  it('agent portraits exist for the sentinels', () => {
+  it('agent portraits exist for the sentinels, as small local files', () => {
     const agents = JSON.parse(readFileSync('src/data/agents.json', 'utf8')) as Record<string, { icon: string }>;
-    for (const a of ['Killjoy', 'Cypher', 'Sage', 'Chamber', 'Deadlock', 'Vyse', 'Veto']) expect(agents[a]?.icon, a).toMatch(/^https:\/\//);
+    for (const a of ['Killjoy', 'Cypher', 'Sage', 'Chamber', 'Deadlock', 'Vyse', 'Veto']) {
+      expect(agents[a]?.icon, a).toMatch(/^agents\/[0-9a-f-]+\.png$/);
+      const png = readFileSync(`public/${agents[a].icon}`);
+      expect(png.readUInt32BE(16), `${a} width`).toBeLessThanOrEqual(96); // 1024 px icons cost a decode per repaint
+    }
   });
 });

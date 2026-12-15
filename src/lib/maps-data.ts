@@ -17,7 +17,7 @@ const byId: Record<string, MapData> = Object.fromEntries(Object.values(files).ma
 export const getMapData = (id: string): MapData | undefined => byId[id];
 export const allMapData = (): MapData[] => Object.values(byId);
 export const mapImageUrl = (m: MapData): string => `${import.meta.env.BASE_URL}${m.image}`;
-export const agentIcon = (agent: string): string | undefined => (agents as Record<string, { icon: string }>)[agent]?.icon;
+export const agentIcon = (agent: string): string | undefined => { const i = (agents as Record<string, { icon: string }>)[agent]?.icon; return i && `${import.meta.env.BASE_URL}${i}`; };
 
 /** Row-major floor bitset (least significant bit first in each byte), 1 = floor. */
 export function decodeFloor(f: { n: number; bits: string }): Uint8Array {

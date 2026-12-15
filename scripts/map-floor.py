@@ -4,7 +4,10 @@
 Writes, for every competitive map:
   src/data/maps/{id}.json  callouts moved onto the floor where valorant-api puts them off it, plus a 128 x 128 floor mask
   public/maps/{id}.png     the official minimap
-and src/data/agents.json   portrait URL per playable agent.
+  public/agents/{uuid}.png agent portraits, shrunk to 96 px
+and src/data/agents.json   portrait path per playable agent.
+
+Portraits only:  python3 -I -c "import runpy; runpy.run_path('scripts/map-floor.py', run_name='x')['write_agents']()"
 
 Run when valorant-api changes:  pip install pillow && python3 -I scripts/map-floor.py
 """
@@ -13,7 +16,8 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-MAPS_OUT, IMG_OUT = ROOT / 'src/data/maps', ROOT / 'public/maps'
+MAPS_OUT, IMG_OUT, AGENT_OUT = ROOT / 'src/data/maps', ROOT / 'public/maps', ROOT / 'public/agents'
+AGENT_PX = 96      # agent portraits: 40 px at most, x2 for high-density screens, plus headroom
 UA = {'User-Agent': 'cold-read-map-floor'}
 FLOOR_ALPHA = 200   # minimap pixels at or above this alpha are floor
 SNAP_RADIUS = 6     # a callout needs floor in its 13 x 13 px neighbourhood (on the 1024 px image)
@@ -97,10 +101,20 @@ def main() -> None:
                'offFloor': off, 'floor': {'n': MASK_N, 'bits': pack(cells)}}
         (MAPS_OUT / f'{mid}.json').write_text(json.dumps(out, separators=(',', ':')), encoding='utf-8')
         print(f'{mid}: {len(callouts)} callouts' + (f'; moved: {", ".join(moved)}' if moved else '') + (f'; OFF FLOOR, kept: {", ".join(off)}' if off else ''))
+    write_agents()
+
+
+def write_agents() -> None:
+    # Portraits are drawn at 40 px at most; the API's 1024 px icons cost a 40-70 ms decode on every repaint (UHD 620).
+    AGENT_OUT.mkdir(parents=True, exist_ok=True)
     agents = json.loads(get('https://valorant-api.com/v1/agents?isPlayableCharacter=true'))['data']
-    (ROOT / 'src/data/agents.json').write_text(
-        json.dumps({a['displayName']: {'icon': a['displayIcon']} for a in sorted(agents, key=lambda a: a['displayName'])}, indent=1),
-        encoding='utf-8')
+    out = {}
+    for a in sorted(agents, key=lambda a: a['displayName']):
+        img = Image.open(io.BytesIO(get(a['displayIcon']))).convert('RGBA')
+        img.thumbnail((AGENT_PX, AGENT_PX), Image.LANCZOS)
+        img.save(AGENT_OUT / f"{a['uuid']}.png", optimize=True)
+        out[a['displayName']] = {'icon': f"agents/{a['uuid']}.png"}
+    (ROOT / 'src/data/agents.json').write_text(json.dumps(out, indent=1), encoding='utf-8')
     print(f'agents: {len(agents)}')
 
 

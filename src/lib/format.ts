@@ -21,5 +21,6 @@ export const LABELS: Record<Label, { text: string; icon: string; blurb: string }
   },
 };
 
-export const fmtDate = (iso: string) =>
-  new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+// one shared formatter: toLocaleDateString with options builds a new one per call, ~45 ms per click over the real match list
+const dateFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+export const fmtDate = (iso: string) => dateFmt.format(new Date(iso + 'T00:00:00'));
