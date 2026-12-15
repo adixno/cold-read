@@ -55,10 +55,9 @@ function Still({ id }: { id: string }) {
   );
 }
 
-/** Wait (at most 1.5 s) until the new page has drawn its board map, so the browser has an end state to morph to.
+/** Wait (at most 1.5 s) until the new page has loaded its board, so the page fades in whole rather than as a skeleton.
     Watches the DOM, not animation frames: the browser runs no frames while a view transition waits for its update. */
 function boardDrawn() {
-  // the loaded board, not its skeleton: swapping the target out mid-glide makes Chrome cancel the transition
   const has = () => !!document.querySelector('.board:not(.skeleton) .board-map .mapcanvas');
   return new Promise<void>((done) => {
     if (has()) return done();
@@ -69,7 +68,7 @@ function boardDrawn() {
   });
 }
 
-/** Home's map glides into the board's map on the next page (View Transitions; plain navigation where unsupported). */
+/** Home fades out and the next page fades in (View Transitions; plain navigation where unsupported). */
 function useBoardLink() {
   const navigate = useNavigate();
   return (to: string) => (e: MouseEvent) => {
@@ -82,14 +81,14 @@ function useBoardLink() {
 export default function Home() {
   const index = useIndex();
   const last = lastMatch(index);
-  const glide = useBoardLink();
+  const fade = useBoardLink();
   return (
     <div className="homepage">
       <div className="home-words">
         <h1>Cold Read shows where a team gets readable, round by round, with the rounds behind every claim.</h1>
         <div className="home-acts">
-          {last && <Link className="btn primary cut" to={`/after?match=${last.id}`} onClick={glide(`/after?match=${last.id}`)}>Review our last match</Link>}
-          <Link className="btn" to="/before" onClick={glide('/before')}>Scout an opponent</Link>
+          {last && <Link className="btn primary cut" to={`/after?match=${last.id}`} onClick={fade(`/after?match=${last.id}`)}>Review our last match</Link>}
+          <Link className="btn" to="/before" onClick={fade('/before')}>Scout an opponent</Link>
         </div>
       </div>
       {last && <Still id={last.id} />}
