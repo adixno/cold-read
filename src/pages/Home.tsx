@@ -14,12 +14,6 @@ export default function Home() {
           <h1>Cold Read</h1>
           <p className="hero-sub">Scout the opponent before the match, and see where your own team got readable after it. Every spot shows the rounds behind it.</p>
         </div>
-        <nav className="hero-menu" aria-label="Quick start">
-          <Link to="/before">Scout</Link>
-          <Link to="/after">Review</Link>
-          <Link to="/report">Report</Link>
-          <Link to="/methodology">Method</Link>
-        </nav>
       </section>
       <div className="homecards">
         <Link className="bigcard" to="/before">

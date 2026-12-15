@@ -205,7 +205,9 @@ export function Scatter({ title, points, tolerance }: { title: string; points: S
   const l = 44;
   const b = 38;
   const t = 10;
-  const m = 0.7;
+  // axis top: at least 70%, rounded up to the next 10% so no point is drawn outside the plot
+  const m = Math.min(1, Math.max(0.7, Math.ceil(Math.max(0, ...points.flatMap((p) => [p.x, p.y])) * 10 - 1e-9) / 10));
+  const ticks = Array.from({ length: Math.round(m * 10) + 1 }, (_, i) => i / 10);
   const px = (v: number) => l + (v / m) * (W - l - 12);
   const py = (v: number) => t + (1 - v / m) * (H - t - b);
   const hits = points.filter((p) => p.hit).length;
@@ -213,7 +215,7 @@ export function Scatter({ title, points, tolerance }: { title: string; points: S
     <figure className="chart">
       <figcaption>{title}</figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. ${hits} of ${points.length} findings fell inside the ±${tolerance * 100} point band.`}>
-        {[0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7].map((v) => (
+        {ticks.map((v) => (
           <g key={v}>
             <line x1={l} x2={W - 12} y1={py(v)} y2={py(v)} className="grid" />
             <text x={l - 6} y={py(v) + 3} textAnchor="end" className="axis">{Math.round(v * 100)}%</text>
@@ -222,18 +224,18 @@ export function Scatter({ title, points, tolerance }: { title: string; points: S
         ))}
         <polygon points={`${px(0)},${py(0)} ${px(m - tolerance)},${py(m)} ${px(m)},${py(m)} ${px(m)},${py(m - tolerance)} ${px(tolerance)},${py(0)}`} fill="#0f6b66" opacity="0.08" />
         <line x1={px(0)} y1={py(0)} x2={px(m)} y2={py(m)} stroke="#0f6b66" strokeDasharray="5 4" />
-        {points.map((p, i) => (
+        {[...points].sort((p, q) => Number(p.hit) - Number(q.hit)).map((p, i) => ( // misses first, so hits sit on top
           <g key={i} transform={`translate(${px(p.x)} ${py(p.y)})`}>
             <title>{p.tip}</title>
-            {p.hit ? <circle r="5" fill="#1b7a3a" stroke="#fff" /> : <path d="M-5 -5L5 5M5 -5L-5 5" stroke="#b3261e" strokeWidth="2.5" />}
+            {p.hit ? <circle r="5" fill="#1b7a3a" stroke="#fff" /> : <path d="M-3.5 -3.5L3.5 3.5M3.5 -3.5L-3.5 3.5" stroke="#d0453c" strokeWidth="1.5" opacity="0.55" />}
           </g>
         ))}
         <text x={(l + W) / 2} y={H - 4} textAnchor="middle" className="axis">Predicted share of rounds</text>
         <text x={10} y={H / 2} transform={`rotate(-90 10 ${H / 2})`} textAnchor="middle" className="axis">Actual share</text>
       </svg>
       <ChartLegend items={[
-        { name: 'Hit', color: '#1b7a3a', mark: <span className="mk-hit">●</span> },
-        { name: 'Miss', color: '#b3261e', mark: <span className="mk-miss">✕</span> },
+        { name: 'Hit', color: '#1b7a3a', mark: <span style={{ color: '#1b7a3a' }}>●</span> },
+        { name: 'Miss', color: '#d0453c', mark: <span style={{ color: '#d0453c', opacity: 0.7 }}>✕</span> },
         { name: `Shaded band = within ±${tolerance * 100} points (dashed line = perfect)`, color: '#9cc9c5' },
       ]} />
     </figure>
