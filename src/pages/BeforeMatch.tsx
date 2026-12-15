@@ -25,9 +25,9 @@ export default function BeforeMatch() {
   const [params, set] = useParamSetter();
   const opp = index.opponents.find((o) => o.id === params.get('opp')) ?? index.opponents[0];
   const requested = params.get('map');
-  const mapId = effectiveMap(index, opp.id, requested);
+  const mapId = effectiveMap(index, opp.id, requested === 'all' ? null : requested); // 'all' (from the printable brief) means no map chosen
   const map = index.maps.find((m) => m.id === mapId) ?? index.maps[0];
-  const requestedMap = requested && requested !== mapId ? index.maps.find((m) => m.id === requested) : undefined;
+  const requestedMap = requested && requested !== 'all' && requested !== mapId ? index.maps.find((m) => m.id === requested) : undefined;
   const side = (params.get('side') as Side) ?? 'defence';
   const layer = (LAYERS.some((l) => l.id === params.get('view')) ? params.get('view') : 'them') as Layer;
   const selectedId = params.get('spot');

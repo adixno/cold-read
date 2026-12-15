@@ -38,7 +38,7 @@
 /* side panel */
 .board-side .note { color: var(--t1); background: var(--s2); padding: 8px 12px; margin: 12px 0 0; font-size: 14px; }
 .layer { margin: 20px 0 16px; }
-.spotlist { border-top: 1px solid var(--rule); max-height: calc(100svh - 300px); overflow-y: auto; scrollbar-width: thin;
+.spotlist { border-top: 1px solid var(--rule); max-height: calc(100svh - 300px); overflow-y: auto; scrollbar-width: thin; padding-bottom: 32px; /* the fade covers this space, never the last row */
   mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 32px), rgba(0,0,0,.6) calc(100% - 20px), rgba(0,0,0,.25) calc(100% - 9px), transparent 100%); }
 .spotlist .row { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; column-gap: 14px; row-gap: 10px; align-items: center; width: 100%; padding: 12px 12px 14px; border: 0; border-bottom: 1px solid var(--rule); background: none; color: var(--t1); font: inherit; text-align: left; cursor: pointer; transition: background-color 120ms ease; }
 @media (hover: hover) { .spotlist .row:not(.sel):hover { background: var(--s1); } }

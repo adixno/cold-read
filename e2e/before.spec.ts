@@ -120,3 +120,13 @@ test('before: callout labels never sit under spot marks', async ({ page }) => {
   });
   expect(hits).toEqual([]);
 });
+
+test('before: the last spot row is clear of the list-edge fade once scrolled to the end', async ({ page }) => {
+  await page.goto('/before?opp=bravo&map=haven');
+  const list = page.locator('.spotlist');
+  await expect(list.locator('.row').first()).toBeVisible();
+  await list.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  const box = (await list.boundingBox())!;
+  const last = (await list.locator('.row').last().boundingBox())!;
+  expect(last.y + last.height).toBeLessThanOrEqual(box.y + box.height - 24);
+});
