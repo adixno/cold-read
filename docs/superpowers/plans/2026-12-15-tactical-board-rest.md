@@ -35,8 +35,8 @@
 - Left column: `h1` "Cold Read shows where a team gets readable, round by round, with the rounds behind every claim."; buttons **Review our last match** (`/after?match={id}`, primary, cut corner) and **Scout an opponent** (`/before`).
 - Right column: `MapCanvas` (max 520 px) with `FindingView animate={false}`, then the caption "{name} ({agent}) held|set up at {spot} in {n} of {of} {side} rounds of the {first|second} half.", the round strip (every round of that half; counted rounds yellow with the number in `--bg`; `aria-hidden`, the sentence carries the numbers), and the meta line "Last match · {map} vs {opponent} · {date} · {score}".
 - Under 1000 px: one column, words first.
-- [ ] e2e: `home: finding still` (dots with class `hit` = the strip's yellow cells = the number in the sentence); `home: buttons` (Review goes to `/after?match=demo-m5`; Scout to `/before`); `home: clean last match` (`?state=empty` → the clean-match sentence, no `.ring`).
-- [ ] Implement, run, commit "Home: the last match's top finding on the map, two actions".
+- [x] e2e: `home: finding still` (dots with class `hit` = the strip's yellow cells = the number in the sentence); `home: buttons` (Review goes to `/after?match=demo-m5`; Scout to `/before`); `home: clean last match` (`?state=empty` → the clean-match sentence, no `.ring`).
+- [x] Implement, run, commit "Home: the last match's top finding on the map, two actions".
 
 ### Task 2: Track record
 
@@ -46,8 +46,8 @@
 - Two columns at 1100 px and wider: the match table (left), the square scatter (right, 400 px); one column below.
 - Table: one row per match (opponent, map, date, predictions, hits, misses). The first cell is a button with `aria-expanded`; expanding shows every prediction: text, side, label shape, predicted and actual as two short bars with their percentages, and the word "hit" or "miss".
 - `scatterDomain(points)`: 0 to the largest share plus 0.05, rounded up to the next 0.1, capped at 1. Both axes use it; a 45° line marks a perfect prediction; the ±10 point band is shaded faintly. Hits: filled `--t1` circles; misses: `--t2` crosses.
-- [ ] Unit: `scatterDomain` (0.62 → 0.7, 0.95 → 1, empty → 0.1). e2e: `track: scatter inside its frame` (every point's box inside the plot rectangle); `track: expand a match` (button → `aria-expanded="true"`, rows with "hit"/"miss").
-- [ ] Implement, run, commit "Track record: match table with expandable predictions, square scatter".
+- [x] Unit: `scatterDomain` (0.62 → 0.7, 0.95 → 1, empty → 0.1). e2e: `track: scatter inside its frame` (every point's box inside the plot rectangle); `track: expand a match` (button → `aria-expanded="true"`, rows with "hit"/"miss").
+- [x] Implement, run, commit "Track record: match table with expandable predictions, square scatter".
 
 ### Task 3: Method
 
@@ -55,8 +55,8 @@
 
 - One column, `max-width: 68ch`: How it works (ordered steps) · What each label means (label shape + rule) · Tested findings (title, value, interval, an `IntervalBar`, detail; the reuse finding gets two short bars, observed vs league; status line when figures are pending) · Tested and dropped (name, result, `IntervalBar` when it has numbers) · The data behind it (`dl`) · Limitations · What changed (the §8.1 category move).
 - `IntervalBar({ lo, hi, point, bar?, max })`: an SVG line from lo to hi, a dot at the point, a dashed tick at the pre-set bar; scale 0 to `max` shared by every bar on the page; `role="img"` with the numbers in its label.
-- [ ] e2e: `method: one column` (main column width ≤ 68ch + padding; each finding with numbers has one interval bar).
-- [ ] Implement, run, commit "Method: one column, interval bars, label shapes".
+- [x] e2e: `method: one column` (main column width ≤ 68ch + padding; each finding with numbers has one interval bar).
+- [x] Implement, run, commit "Method: one column, interval bars, label shapes".
 
 ### Task 4: Scouting report (print)
 
@@ -65,8 +65,8 @@
 - The opponent and map come from the top bar (it already offers "All maps" on `/report`); the in-page pickers go. A **Print this brief** button stays.
 - Each sheet: heading, meta line, two maps (Defence, Attack) on `MapCanvas`, each spot a label-shaped mark with its round count beside it; a one-line key; Their habits table; Operator and Standard side by side; games behind the page; footer line.
 - `@media print`: white page, black text, minimap `grayscale(1) contrast(1.2)` without darkening; habit marks `#000` outline + hatched fill (`repeating-linear-gradient` of black stripes); `.report-page` breaks after; `@page A4`.
-- [ ] e2e: `report: print layout` (print media: 3 pages for `map=all`, each with two maps, every mark has a number, the top bar is hidden); check one page as a greyscale PDF (`page.pdf`) by eye.
-- [ ] Implement, run, commit "Scouting report: board maps, round count on every spot, paper stylesheet".
+- [x] e2e: `report: print layout` (print media: 3 pages for `map=all`, each with two maps, every mark has a number, the top bar is hidden); check one page as a greyscale PDF (`page.pdf`) by eye.
+- [x] Implement, run, commit "Scouting report: board maps, round count on every spot, paper stylesheet".
 
 ### Task 5: Demo guide, old styles, checks
 
@@ -74,6 +74,6 @@
 
 - Sections: every opponent × map × side; every utility (with Setup / Used for Sentinel) per side; filter recipes using today's parameters (`cat`, `use`, `player`, `agent`, `time`, `view`, `spot`); every match with its halves, a round view and a finding; every report; Method and Track record; loading / error / empty for every page including Home. Linked only from the footer (already so).
 - Remove every rule in `styles.css` that no source file uses any more.
-- [ ] e2e: `no sideways scroll at 390 px` on `/`, `/track-record`, `/methodology`, `/report`, `/demo`.
-- [ ] Run `npm test`, `npm run build`, `npx playwright test`, Python tests; Impeccable detect at 1440 × 900 and 390 × 844 on every page of this plan; screenshots at 1440, 1024, 390 reviewed against §3's anti-goals.
-- [ ] Commit "Demo guide on the new tokens; old styles removed".
+- [x] e2e: `no sideways scroll at 390 px` on `/`, `/track-record`, `/methodology`, `/report`, `/demo`.
+- [x] Run `npm test`, `npm run build`, `npx playwright test`, Python tests; Impeccable detect at 1440 × 900 and 390 × 844 on every page of this plan; screenshots at 1440, 1024, 390 reviewed against §3's anti-goals.
+- [x] Commit "Demo guide on the new tokens; old styles removed".

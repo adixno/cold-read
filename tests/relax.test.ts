@@ -119,3 +119,25 @@ describe('fanOut', () => {
     expect(fanOut(pts, 318)).toEqual(fanOut(pts, 318));
   });
 });
+
+describe('fanOut: crowded callouts', () => {
+  const place = (pts: { id: string; x: number; y: number }[], size: number) => {
+    const o = fanOut(pts, size);
+    return { o, p: pts.map((q) => ({ x: q.x * size + o[q.id].dx, y: q.y * size + o[q.id].dy })) };
+  };
+
+  it('separates neighbouring groups when there is room', () => {
+    // two tight pairs 30 px apart: fanned separately, their circles would collide
+    const pts = [{ id: 'a', x: 0.5, y: 0.5 }, { id: 'b', x: 0.5, y: 0.5 }, { id: 'c', x: 0.6, y: 0.5 }, { id: 'd', x: 0.6, y: 0.5 }, { id: 'e', x: 0.1, y: 0.1 }];
+    const { o, p } = place(pts, 300);
+    for (let i = 0; i < p.length; i++)
+      for (let j = i + 1; j < p.length; j++) expect(Math.hypot(p[i].x - p[j].x, p[i].y - p[j].y)).toBeGreaterThanOrEqual(21);
+    expect(o.e).toEqual({ dx: 0, dy: 0 });
+  });
+
+  it('never moves a mark more than 1.5 marks from its callout, however crowded', () => {
+    const pts = Array.from({ length: 14 }, (_, k) => ({ id: `s${k}`, x: 0.5 + (k % 3) * 0.01, y: 0.5 }));
+    const { o } = place(pts, 300);
+    for (const v of Object.values(o)) expect(Math.hypot(v.dx, v.dy)).toBeLessThanOrEqual(33 + 1e-9);
+  });
+});

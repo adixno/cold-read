@@ -49,7 +49,6 @@ export function Card({ title, children, aside, className = '', ...rest }: { titl
 export function Loading({ what = 'data' }: { what?: string }) {
   return (
     <div className="state" role="status" aria-live="polite">
-      <div className="spinner" aria-hidden="true" />
       <p>Loading {what}…</p>
     </div>
   );

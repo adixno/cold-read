@@ -104,3 +104,13 @@ test('report: print layout', async ({ page }) => {
   expect(st[0]).toBe('rgb(0, 0, 0)');
   expect(st[1]).toContain('repeating-linear-gradient');
 });
+
+test('no sideways scroll at 390 px on Home, Track record, Method, Report and Demo guide', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ['/', '/track-record', '/methodology', '/report?opp=alpha&map=haven', '/demo']) {
+    await page.goto(path);
+    await expect(page.locator('main h1').first()).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
+  }
+});

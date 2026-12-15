@@ -117,29 +117,39 @@ export function dodgeTapes(tapes: { id: string; r: Rect; fixed?: boolean }[], fl
 }
 
 /**
- * Print report marks (design doc §7.5): spots closer than `minPx` (a 20 px diamond), directly or through a neighbour,
- * are spread evenly on a circle around their centroid, `minPx` apart, so every spot's shape and round count shows.
- * Unlike round dots (which never move, §7.1) a spot's position is only its callout's centre, so a small fan is honest.
- * Returns px offsets per id; a spot that overlaps nothing gets 0, 0.
+ * Print report marks (design doc §7.5): spots closer than `minPx` (a 20 px diamond) are pushed apart so every spot's
+ * shape and round count shows. Spots at one point first fan out on a small circle; then overlapping marks are nudged
+ * apart, but never more than 1.5 marks (`maxPx`) from their callout, so where a callout is too crowded some overlap
+ * is left rather than a spot drawn somewhere it is not. Unlike round dots (which never move, §7.1) a spot's position
+ * is only its callout's centre, so a small nudge is honest. Returns px offsets per id; deterministic.
  */
-export function fanOut(points: { id: string; x: number; y: number }[], sizePx: number, minPx = 22): Record<string, { dx: number; dy: number }> {
-  const px = points.map((p) => ({ x: p.x * sizePx, y: p.y * sizePx }));
-  const parent = px.map((_, i) => i);
-  const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i])));
-  for (let a = 0; a < px.length; a++)
-    for (let b = a + 1; b < px.length; b++)
-      if (Math.hypot(px[a].x - px[b].x, px[a].y - px[b].y) < minPx) parent[Math.max(root(a), root(b))] = Math.min(root(a), root(b));
-  const groups = new Map<number, number[]>();
-  px.forEach((_, i) => groups.set(root(i), [...(groups.get(root(i)) ?? []), i]));
-  const out: Record<string, { dx: number; dy: number }> = {};
-  for (const g of groups.values()) {
-    if (g.length === 1) { out[points[g[0]].id] = { dx: 0, dy: 0 }; continue; }
-    const cx = g.reduce((s, i) => s + px[i].x, 0) / g.length, cy = g.reduce((s, i) => s + px[i].y, 0) / g.length;
-    const r = minPx / (2 * Math.sin(Math.PI / g.length)); // neighbours on the circle are exactly minPx apart
-    g.forEach((i, k) => {
-      const a = -Math.PI / 2 + (2 * Math.PI * k) / g.length;
-      out[points[i].id] = { dx: cx + r * Math.cos(a) - px[i].x, dy: cy + r * Math.sin(a) - px[i].y };
-    });
+export function fanOut(points: { id: string; x: number; y: number }[], sizePx: number, minPx = 22, maxPx = minPx * 1.5): Record<string, { dx: number; dy: number }> {
+  const home = points.map((p) => ({ x: p.x * sizePx, y: p.y * sizePx }));
+  const at = home.map((p) => ({ ...p }));
+  // spots at the same point have no direction to push along: start them on a circle
+  const same = new Map<string, number[]>();
+  home.forEach((p, i) => { const k = `${p.x.toFixed(1)},${p.y.toFixed(1)}`; same.set(k, [...(same.get(k) ?? []), i]); });
+  for (const g of same.values()) {
+    if (g.length < 2) continue;
+    const r = Math.min(maxPx, minPx / (2 * Math.sin(Math.PI / g.length)));
+    g.forEach((i, k) => { const a = -Math.PI / 2 + (2 * Math.PI * k) / g.length; at[i] = { x: home[i].x + r * Math.cos(a), y: home[i].y + r * Math.sin(a) }; });
   }
-  return out;
+  for (let step = 0; step < 80; step++) {
+    let moved = false;
+    for (let a = 0; a < at.length; a++)
+      for (let b = a + 1; b < at.length; b++) {
+        const dx = at[b].x - at[a].x, dy = at[b].y - at[a].y, d = Math.hypot(dx, dy);
+        if (d >= minPx - 1e-6) continue;
+        const ux = d > 1e-6 ? dx / d : 1, uy = d > 1e-6 ? dy / d : 0, push = (minPx - d) / 2;
+        at[a] = { x: at[a].x - ux * push, y: at[a].y - uy * push };
+        at[b] = { x: at[b].x + ux * push, y: at[b].y + uy * push };
+        moved = true;
+      }
+    for (let i = 0; i < at.length; i++) { // stay within maxPx of the callout
+      const dx = at[i].x - home[i].x, dy = at[i].y - home[i].y, d = Math.hypot(dx, dy);
+      if (d > maxPx) at[i] = { x: home[i].x + (dx / d) * maxPx, y: home[i].y + (dy / d) * maxPx };
+    }
+    if (!moved) break;
+  }
+  return Object.fromEntries(points.map((p, i) => [p.id, { dx: at[i].x - home[i].x, dy: at[i].y - home[i].y }]));
 }

@@ -8,7 +8,7 @@
 .report-page h2 { font-size: 26px; font-weight: 700; font-stretch: 75%; margin: 0; }
 .report-page h3 { font-size: 16px; font-weight: 600; margin: 28px 0 10px; }
 .report-page p, .report-page li { font-size: 14px; line-height: 1.55; }
-.report-page p { max-width: none; }
+.report-page p { max-width: 65ch; }
 .report-page ul { margin: 0; padding-left: 18px; }
 .report-page li { margin-bottom: 6px; }
 .rp-meta { color: var(--t2); margin: 6px 0 0 !important; }
@@ -72,6 +72,7 @@
   .rp-key { margin-top: 3mm !important; font-size: 8.5pt !important; }
   .report-page h3 { font-size: 11pt; margin: 3mm 0 1mm; }
   .report-page p, .report-page li, .rp-table { font-size: 8.5pt; line-height: 1.4; }
+  .report-page p { max-width: none; } /* paper: full width, so the sheet fits one page */
   .report-page li { margin-bottom: 1mm; }
   .rp-table td, .rp-table tbody th { padding: 0.6mm 2mm; }
   .rp-table td.num { font-size: 9pt; }

@@ -133,7 +133,7 @@ test('every demo guide link renders', async ({ page, context }) => {
       const state = new URL(h, 'http://x').searchParams.get('state');
       if (!state) {
         await expect(p.locator('.state-error')).toHaveCount(0);
-        if (h.startsWith('/before')) await expect(p.locator('.board-map .sm, .empty-spots').first()).toBeVisible();
+        if (h.startsWith('/before')) await expect(p.locator('.board-map .sm, .board-map .disc, .empty-spots').first()).toBeVisible(); // league view: discs only
         if (h.startsWith('/after')) await expect(p.locator('.rung').first()).toBeVisible();
         if (h.startsWith('/report')) await expect(p.locator('.report-page').first()).toBeVisible();
       }

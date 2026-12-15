@@ -130,3 +130,18 @@ main:has(> .doc) { padding: 0; max-width: none; }
   .tr-narrow { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; color: var(--t2); }
   .tr-table td, .tr-table th { padding-left: 8px !important; padding-right: 8px !important; }
 }
+
+/* Demo guide (§7.7) */
+.guide .dtable { margin-top: 4px; }
+.dtable .links a { display: inline-block; margin: 2px 16px 2px 0; }
+.recipes { list-style: none; margin: 0; padding: 0; }
+.recipes li { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-top: 1px solid var(--rule); }
+.recipes li:first-child { border-top: 0; padding-top: 0; }
+.recipes a { font-weight: 600; }
+@media (max-width: 699px) { .recipes li { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+
+/* Impeccable: no one-word last lines, even heading lines */
+.doc p, .doc li, .doc dd, .homepage p { text-wrap: pretty; }
+.doc h1, .doc h2, .doc h3 { text-wrap: balance; }
+/* the scatter scales down on phones: 14.5 in its 402-wide frame is 13 px at 358 */
+.chart.scatter .axis { font-size: 14.5px; }
