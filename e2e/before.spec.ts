@@ -102,3 +102,21 @@ test('before: the Operator panel lists only maps the opponent played', async ({ 
   await expect(op.getByText('Abyss')).toHaveCount(0);
   await expect(op.getByText('Haven').first()).toBeAttached();
 });
+
+test('before: callout labels never sit under spot marks', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/before?opp=bravo&map=haven');
+  await page.locator('.spotlist .row').first().click();
+  await expect(page.locator('.spotrounds .sd').first()).toBeVisible();
+  await page.waitForTimeout(300);
+  const hits = await page.evaluate(() => {
+    const box = (e: Element) => e.getBoundingClientRect();
+    const ov = (a: DOMRect, b: DOMRect) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+    const marks = [...document.querySelectorAll('.board-map .sm, .spotrounds .sd, .spotrounds .sd-tag')].map(box);
+    return [...document.querySelectorAll<HTMLElement>('.board-map .tape:not(.site)')]
+      .filter((t) => getComputedStyle(t).visibility !== 'hidden')
+      .filter((t) => { const r = box(t); return marks.some((m) => ov(r, m) >= 0.2 * r.width * r.height); })
+      .map((t) => t.textContent);
+  });
+  expect(hits).toEqual([]);
+});
