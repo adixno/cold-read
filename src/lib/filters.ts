@@ -1,4 +1,4 @@
-import type { Category, Side, Spot, SpotCast, TimeBucket } from '../types';
+import type { Category, Side, Spot, SpotCast, TimeBucket, Use } from '../types';
 import { TIME_BUCKETS } from '../types';
 
 export interface Filters {
@@ -7,9 +7,10 @@ export interface Filters {
   player: string; // 'all' or name
   agent: string;
   ability: string;
+  use: Use | 'all'; // sentinel only: placed and left, or fired in the moment
 }
 
-export const DEFAULT_FILTERS: Filters = { category: 'sentinel', time: [], player: 'all', agent: 'all', ability: 'all' };
+export const DEFAULT_FILTERS: Filters = { category: 'sentinel', time: [], player: 'all', agent: 'all', ability: 'all', use: 'all' };
 
 export type Roster = { name: string; agent: string }[];
 
@@ -23,7 +24,9 @@ export interface FilteredSpot {
 
 const allTimes = () => new Set<TimeBucket>(TIME_BUCKETS.map((b) => b.id));
 
-function castOk(c: SpotCast, f: Filters, skip?: 'player' | 'agent' | 'ability' | 'time'): boolean {
+type Skip = 'player' | 'agent' | 'ability' | 'time' | 'use';
+function castOk(c: SpotCast, f: Filters, skip?: Skip): boolean {
+  if (skip !== 'use' && f.use !== 'all' && c.use !== undefined && c.use !== f.use) return false;
   if (skip !== 'time' && f.time.length && !f.time.includes(c.time)) return false;
   if (skip !== 'player' && f.player !== 'all' && c.player !== f.player) return false;
   if (skip !== 'agent' && f.agent !== 'all' && c.agent !== f.agent) return false;
@@ -62,19 +65,38 @@ export interface FacetOptions {
   agents: Facet[];
   abilities: Facet[];
   times: Record<TimeBucket, number>;
+  categories: Record<Category, number>;
+  uses: Record<Use, number>;
 }
 
-/** Options for each filter, counted against the OTHER filters, so every choice offered returns data. */
+/**
+ * Options for each filter, counted against the OTHER filters, so every choice offered returns data.
+ * Counts are distinct (game, round) pairs: the column says "rounds", and one round can have casts at several spots.
+ */
 export function facetOptions(spots: Spot[], side: Side, f: Filters): FacetOptions {
-  const pool = spots.filter((s) => s.side === side && (f.category === 'all' || s.category === f.category));
-  const count = (skip: 'player' | 'agent' | 'ability', key: 'player' | 'agent' | 'ability'): Facet[] => {
-    const m = new Map<string, number>();
-    for (const s of pool) for (const c of s.casts) if (castOk(c, f, skip)) m.set(c[key], (m.get(c[key]) ?? 0) + 1);
-    return [...m.entries()].map(([value, count]) => ({ value, count })).sort((a, b) => a.value.localeCompare(b.value));
+  const sided = spots.filter((s) => s.side === side);
+  const pool = sided.filter((s) => f.category === 'all' || s.category === f.category);
+  const rounds = (from: Spot[], skip: Skip, keyOf: (c: SpotCast) => string | undefined) => {
+    const m = new Map<string, Set<string>>();
+    for (const s of from) for (const c of s.casts) {
+      const k = keyOf(c);
+      if (k === undefined || !castOk(c, f, skip)) continue;
+      if (!m.has(k)) m.set(k, new Set());
+      m.get(k)!.add(`${c.g}-${c.r}`);
+    }
+    return m;
   };
+  const facet = (skip: 'player' | 'agent' | 'ability'): Facet[] =>
+    [...rounds(pool, skip, (c) => c[skip])].map(([value, set]) => ({ value, count: set.size })).sort((a, b) => a.value.localeCompare(b.value));
   const times = Object.fromEntries(TIME_BUCKETS.map((b) => [b.id, 0])) as Record<TimeBucket, number>;
-  for (const s of pool) for (const c of s.casts) if (castOk(c, f, 'time')) times[c.time]++;
-  return { players: count('player', 'player'), agents: count('agent', 'agent'), abilities: count('ability', 'ability'), times };
+  for (const [k, set] of rounds(pool, 'time', (c) => c.time)) times[k as TimeBucket] = set.size;
+  const categories = { sentinel: 0, recon: 0, smoke: 0, mollie: 0, flash: 0 } as Record<Category, number>;
+  for (const cat of Object.keys(categories) as Category[]) {
+    categories[cat] = rounds(sided.filter((s) => s.category === cat), 'use', () => cat).get(cat)?.size ?? 0;
+  }
+  const uses = { setup: 0, used: 0 } as Record<Use, number>;
+  for (const [k, set] of rounds(sided.filter((s) => s.category === 'sentinel'), 'use', (c) => c.use)) uses[k as Use] = set.size;
+  return { players: facet('player'), agents: facet('agent'), abilities: facet('ability'), times, categories, uses };
 }
 
 const ORDER = { habit: 0, standard: 1, too_few: 2 } as const;

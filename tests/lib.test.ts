@@ -185,3 +185,32 @@ describe('summariseTrack', () => {
     for (const m of t.matches) for (const f of m.findings) expect(f.hit).toBe(Math.abs(f.actualShare - f.predictedShare) <= 0.1);
   });
 });
+
+describe('Before filters: sentinel setup/used and round counts per option', () => {
+  const cast = (g: number, r: number, use?: 'setup' | 'used', player = 'Ash') =>
+    ({ g, r, player, agent: 'Cypher', ability: use === 'used' ? 'Neural Theft' : 'Trapwire', time: 'buy' as const, t: -10, x: 0.5, y: 0.5, ...(use ? { use } : {}) });
+  const spot = (id: string, category: Category, casts: ReturnType<typeof cast>[]) =>
+    ({ id, name: id, side: 'defence' as const, category, x: 0.5, y: 0.5, label: 'standard' as const, rounds: casts.length, totalRounds: 12, leagueShare: 0.1, leagueRows: [], casts });
+  const spots = [
+    spot('s1', 'sentinel', [cast(1, 1, 'setup'), cast(1, 2, 'setup'), cast(1, 3, 'setup')]),
+    spot('s2', 'sentinel', [cast(1, 1, 'used'), cast(1, 4, 'used')]),
+    spot('m1', 'smoke', [{ ...cast(1, 6), agent: 'Omen', ability: 'Dark Cover' }]),
+  ];
+
+  it('use: setup keeps only spots with setup casts', () => {
+    expect(filterSpots(spots, 'defence', { ...DEFAULT_FILTERS, use: 'setup' }).map((f) => f.spot.id)).toEqual(['s1']);
+  });
+
+  it('counts rounds per use and per category, as distinct game-rounds', () => {
+    const f = facetOptions(spots, 'defence', DEFAULT_FILTERS);
+    expect(f.uses).toEqual({ setup: 3, used: 2 });
+    expect(f.categories.sentinel).toBe(4); // G1 R1-R4: R1 has both a setup and a used cast
+    expect(f.categories.smoke).toBe(1);
+  });
+
+  it('a player filter that matches nobody leaves every count at 0', () => {
+    const f = facetOptions(spots, 'defence', { ...DEFAULT_FILTERS, player: 'Nobody' });
+    expect(Object.values(f.categories).every((n) => n === 0)).toBe(true);
+    expect(f.uses).toEqual({ setup: 0, used: 0 });
+  });
+});

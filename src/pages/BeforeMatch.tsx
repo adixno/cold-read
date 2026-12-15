@@ -35,6 +35,7 @@ export default function BeforeMatch() {
     player: params.get('player') ?? 'all',
     agent: params.get('agent') ?? 'all',
     ability: params.get('ability') ?? 'all',
+    use: (params.get('use') as Filters['use']) ?? 'all',
   };
   const map = index.maps.find((m) => m.id === mapId) ?? index.maps[0];
   const opp = index.opponents.find((o) => o.id === oppId) ?? index.opponents[0];
