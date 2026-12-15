@@ -76,3 +76,31 @@ test('method: one column with interval bars', async ({ page }) => {
   await expect(page.locator('svg.ivbar')).toHaveCount(3);
   await expect(page.locator('svg.ivbar').first()).toHaveAttribute('aria-label', /^3\.2 points, 95% range 2\.7 to 3\.7/);
 });
+
+test('report: print layout', async ({ page }) => {
+  await page.setViewportSize({ width: 703, height: 1032 }); // the A4 content box (186 x 273 mm) at 96 dpi
+  await page.goto('/report?opp=alpha&map=all');
+  await expect(page.locator('.report-page')).toHaveCount(3); // Demo Team Alpha has games on Haven, Bind and Ascent
+  await expect(page.locator('.report-page .rm').first()).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.topbar')).toBeHidden();
+  await expect(page.locator('.statusbar')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Print this brief' })).toBeHidden();
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(255, 255, 255)');
+  const sheets = page.locator('.report-page');
+  for (let i = 0; i < 3; i++) {
+    const s = sheets.nth(i);
+    await expect(s.locator('.mapcanvas')).toHaveCount(2);
+    expect(await s.evaluate((el) => getComputedStyle(el).breakAfter)).toBe(i < 2 ? 'page' : 'auto');
+    expect((await s.boundingBox())!.height).toBeLessThanOrEqual(1032); // one A4 page per map
+    // every spot shows its round count, and it matches the spot's label
+    const marks = await s.locator('.rm').evaluateAll((els) => els.map((e) => [e.getAttribute('aria-label'), e.textContent]));
+    expect(marks.length).toBeGreaterThan(0);
+    for (const [label, n] of marks) expect(label).toMatch(new RegExp(`, ${n} rounds$`));
+  }
+  // habit marks print as a black outline with a hatched fill
+  const habit = page.locator('.rm.habit').first();
+  const st = await habit.evaluate((e) => { const cs = getComputedStyle(e, '::before'); return [cs.borderTopColor, cs.backgroundImage]; });
+  expect(st[0]).toBe('rgb(0, 0, 0)');
+  expect(st[1]).toContain('repeating-linear-gradient');
+});

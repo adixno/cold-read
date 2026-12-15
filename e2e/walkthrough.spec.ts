@@ -63,7 +63,7 @@ test('demo walkthrough', async ({ page }) => {
   await page.getByRole('link', { name: 'Open printable brief' }).click();
   await expect(page.getByRole('heading', { name: /Scouting report/ })).toBeVisible();
   await expect(page.locator('.report-page')).toHaveCount(1);
-  await page.getByRole('button', { name: 'All maps' }).click();
+  await page.getByLabel('Map (top bar)').selectOption('all');
   await expect(page.locator('.report-page')).toHaveCount(3);
 
   // After the match (Tactical board)

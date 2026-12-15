@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SHORTCUTS_KEY } from '../after/shortcuts';
-import { BeforeLegend } from './Legends';
+import { LABELS } from '../lib/format';
+import { LabelBadge } from './ui';
 import { Modal } from './Modal';
 
 const SECTIONS: Record<string, { title: string; body: React.ReactNode }> = {
@@ -13,9 +14,11 @@ const SECTIONS: Record<string, { title: string; body: React.ReactNode }> = {
     title: 'How to read Before match',
     body: (
       <>
-        <p>Pick an opponent, a map and a side. The heat shows where the team puts utility; shapes show how sure we are. Filters narrow the map, and the league map follows the same filters.</p>
-        <BeforeLegend />
-        <p className="small">Click a spot to see why it got its label and open the rounds behind it. “Too few rounds” means: do not trust the heat yet.</p>
+        <p>Pick an opponent and a map in the top bar, then a side and filters in the column beside the map. Each diamond is a spot where they used utility; the list beside the map ranks them against the league.</p>
+        <ul className="plain nobullets">
+          {(['habit', 'standard', 'too_few'] as const).map((l) => <li key={l}><LabelBadge label={l} showCount={false} /> {LABELS[l].blurb}</li>)}
+        </ul>
+        <p className="small">Pick a spot to see every round behind it on the map and in the table below. “Too few rounds” means there are not enough of their own rounds to say.</p>
       </>
     ),
   },
@@ -29,8 +32,8 @@ const SECTIONS: Record<string, { title: string; body: React.ReactNode }> = {
       </>
     ),
   },
-  '/report': { title: 'About the scouting report', body: <p>One A4 page per map: maps, habits, Operator and what is standard. Use your browser's Print and choose “Save as PDF”.</p> },
-  '/methodology': { title: 'About the methodology page', body: <p>Every claim the app makes, with its tested gain and 95% range, plus the ideas we tested and dropped. Figures marked “pending verification” still need the estimates owner's sign-off.</p> },
+  '/report': { title: 'About the scouting report', body: <p>One A4 page per map: every spot with its round count, their habits, the Operator and what is standard. Choose the opponent and map in the top bar, then Print this brief and “Save as PDF”.</p> },
+  '/methodology': { title: 'About the methodology page', body: <p>How the labels are made, every tested gain with its 95% range, the ideas we tested and dropped, and what we do not claim.</p> },
   '/track-record': { title: 'About the track record', body: <p>For past matches: what Cold Read said using only earlier data, next to what happened. A hit means the actual share was within 10 points of the prediction.</p> },
   '/demo': { title: 'About the demo guide', body: <p>Links to every combination and state in the prototype, so nothing needs hunting for.</p> },
 };

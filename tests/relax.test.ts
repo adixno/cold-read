@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dodgeTapes, placeBox, stackLabels } from '../src/board/relax';
+import { dodgeTapes, fanOut, placeBox, stackLabels } from '../src/board/relax';
 
 describe('stackLabels', () => {
   it('stacks a pair of overlapping labels and never moves a label off its dot', () => {
@@ -91,5 +91,31 @@ describe('dodgeTapes', () => {
   it('hides a tape with no clear spot, and never moves a fixed one', () => {
     const out = dodgeTapes([{ id: 'site', r: r(40, 44), fixed: true }, { id: 'a', r: r(0, 0) }, { id: 'b', r: r(30, 2) }, { id: 'c', r: r(60, 4) }], flip);
     expect(out).toEqual({ b: 'off', c: 'off' });
+  });
+});
+
+describe('fanOut', () => {
+  const at = (pts: { id: string; x: number; y: number }[], size: number) => {
+    const o = fanOut(pts, size);
+    return Object.fromEntries(pts.map((p) => [p.id, { x: p.x * size + o[p.id].dx, y: p.y * size + o[p.id].dy }]));
+  };
+
+  it('leaves a mark that overlaps nothing where it is', () => {
+    expect(fanOut([{ id: 'a', x: 0.1, y: 0.1 }, { id: 'b', x: 0.9, y: 0.9 }], 318)).toEqual({ a: { dx: 0, dy: 0 }, b: { dx: 0, dy: 0 } });
+  });
+
+  it('spreads marks at one point evenly around it, at least minPx apart, centred where they were', () => {
+    const pts = ['a', 'b', 'c', 'd'].map((id) => ({ id, x: 0.5, y: 0.5 }));
+    const p = at(pts, 318);
+    const ids = Object.keys(p);
+    for (let i = 0; i < ids.length; i++)
+      for (let j = i + 1; j < ids.length; j++) expect(Math.hypot(p[ids[i]].x - p[ids[j]].x, p[ids[i]].y - p[ids[j]].y)).toBeGreaterThanOrEqual(22 - 1e-9);
+    expect(ids.reduce((s, k) => s + p[k].x, 0) / 4).toBeCloseTo(159);
+    expect(ids.reduce((s, k) => s + p[k].y, 0) / 4).toBeCloseTo(159);
+  });
+
+  it('gives the same layout for the same input', () => {
+    const pts = [{ id: 'a', x: 0.5, y: 0.5 }, { id: 'b', x: 0.51, y: 0.5 }, { id: 'c', x: 0.2, y: 0.2 }];
+    expect(fanOut(pts, 318)).toEqual(fanOut(pts, 318));
   });
 });

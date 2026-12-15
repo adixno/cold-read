@@ -115,3 +115,31 @@ export function dodgeTapes(tapes: { id: string; r: Rect; fixed?: boolean }[], fl
   }
   return out;
 }
+
+/**
+ * Print report marks (design doc §7.5): spots closer than `minPx` (a 20 px diamond), directly or through a neighbour,
+ * are spread evenly on a circle around their centroid, `minPx` apart, so every spot's shape and round count shows.
+ * Unlike round dots (which never move, §7.1) a spot's position is only its callout's centre, so a small fan is honest.
+ * Returns px offsets per id; a spot that overlaps nothing gets 0, 0.
+ */
+export function fanOut(points: { id: string; x: number; y: number }[], sizePx: number, minPx = 22): Record<string, { dx: number; dy: number }> {
+  const px = points.map((p) => ({ x: p.x * sizePx, y: p.y * sizePx }));
+  const parent = px.map((_, i) => i);
+  const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i])));
+  for (let a = 0; a < px.length; a++)
+    for (let b = a + 1; b < px.length; b++)
+      if (Math.hypot(px[a].x - px[b].x, px[a].y - px[b].y) < minPx) parent[Math.max(root(a), root(b))] = Math.min(root(a), root(b));
+  const groups = new Map<number, number[]>();
+  px.forEach((_, i) => groups.set(root(i), [...(groups.get(root(i)) ?? []), i]));
+  const out: Record<string, { dx: number; dy: number }> = {};
+  for (const g of groups.values()) {
+    if (g.length === 1) { out[points[g[0]].id] = { dx: 0, dy: 0 }; continue; }
+    const cx = g.reduce((s, i) => s + px[i].x, 0) / g.length, cy = g.reduce((s, i) => s + px[i].y, 0) / g.length;
+    const r = minPx / (2 * Math.sin(Math.PI / g.length)); // neighbours on the circle are exactly minPx apart
+    g.forEach((i, k) => {
+      const a = -Math.PI / 2 + (2 * Math.PI * k) / g.length;
+      out[points[i].id] = { dx: cx + r * Math.cos(a) - px[i].x, dy: cy + r * Math.sin(a) - px[i].y };
+    });
+  }
+  return out;
+}

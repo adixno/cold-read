@@ -1,28 +1,49 @@
+import './pages.css';
+import './report.css';
 import type { MapInfo, OpponentInfo, ScoutingFile, Side } from '../types';
 import { CATEGORY_LABELS } from '../types';
 import { useForcedEmpty, useIndex, useJson } from '../lib/data';
-import { filterSpots, sortByImportance, DEFAULT_FILTERS } from '../lib/filters';
-import { pct } from '../lib/format';
+import { filterSpots, sortByImportance, DEFAULT_FILTERS, type FilteredSpot } from '../lib/filters';
+import { LABELS, pct } from '../lib/format';
 import { effectiveMap } from '../lib/maps';
 import { useParamSetter } from '../lib/params';
-import { BeforeLegend } from '../components/Legends';
-import { MapView } from '../components/MapView';
-import { MapPicker, OpponentPicker } from '../components/Pickers';
-import { SpotMarker } from '../components/SpotMarker';
-import { TeamLogo } from '../components/TeamLogo';
+import { MapCanvas, useMapSize } from '../board/MapCanvas';
+import { fanOut } from '../board/relax';
 import { Empty, ErrorBox, LabelBadge, Loading, PageHeader } from '../components/ui';
+
+/**
+ * Every spot on the printed map (design doc §7.5): its label shape with the round count inside, as the Before map
+ * shows habits, so each number stays on its own spot. Spots at one callout are fanned out around it (`fanOut`).
+ */
+function ReportMarks({ spots }: { spots: FilteredSpot[] }) {
+  const size = useMapSize();
+  const fan = size ? fanOut(spots.map((f) => ({ id: f.spot.id, x: f.spot.x, y: f.spot.y })), size) : {};
+  return (
+    <>
+      {spots.map((f) => (
+        <span key={f.spot.id} className={`rm ${f.spot.label}`} style={{ left: `${f.spot.x * 100}%`, top: `${f.spot.y * 100}%`, transform: fan[f.spot.id] ? `translate(${fan[f.spot.id].dx}px, ${fan[f.spot.id].dy}px)` : undefined }}
+          role="img" aria-label={`${f.spot.name}, ${LABELS[f.spot.label].text}, ${f.rounds} rounds`}>
+          <span className="rm-n cond" aria-hidden="true">{f.rounds}</span>
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** More rows than this would push an A4 sheet onto a second page (measured on demo Haven: 976 of 1032 px with 7 rows; e2e checks every sheet fits). */
+const MAX_HABITS = 8;
 
 function ReportSheet({ opp, map }: { opp: OpponentInfo; map: MapInfo }) {
   const index = useIndex();
   const { data, error, loading, retry } = useJson<ScoutingFile>(`scouting/${opp.id}_${map.id}.json`);
   const forcedEmpty = useForcedEmpty();
-  if (loading) return <Loading what={`${map.name} brief`} />;
+  if (loading) return <Loading what={`the ${map.name} brief`} />;
   if (error) return <ErrorBox message={error} onRetry={retry} />;
-  if (!data || forcedEmpty) return <Empty title={`No data for ${map.name}`} />;
+  if (!data || forcedEmpty) return <Empty title={`No data for ${map.name}`} body={`No earlier games for ${opp.name} on ${map.name}.`} />;
 
   const sheetFilters = { ...DEFAULT_FILTERS, category: 'all' as const };
   const sides: Side[] = ['defence', 'attack'];
-  const perSide = Object.fromEntries(sides.map((s) => [s, filterSpots(data.spots, s, sheetFilters, data.roster)])) as Record<Side, ReturnType<typeof filterSpots>>;
+  const perSide = Object.fromEntries(sides.map((s) => [s, filterSpots(data.spots, s, sheetFilters, data.roster)])) as Record<Side, FilteredSpot[]>;
   const all = sides.flatMap((s) => perSide[s]);
   const habits = all.filter((f) => f.spot.label === 'habit').sort(sortByImportance);
   const counts = { habit: 0, standard: 0, too_few: 0 };
@@ -31,96 +52,94 @@ function ReportSheet({ opp, map }: { opp: OpponentInfo; map: MapInfo }) {
   const noHabit = data.rule.minRounds === null;
 
   return (
-    <article className="report-page">
-      <header className="report-head">
-        <div className="inline-logo">
-          <TeamLogo brand={opp} size={34} />
-          <div>
-            <h2>{opp.name}: {map.name}</h2>
-            <p className="muted">{data.gamesOnMap} earlier {data.gamesOnMap === 1 ? 'game' : 'games'} on this map · {data.rounds.defence} defence rounds · {data.rounds.attack} attack rounds</p>
-          </div>
+    <article className="report-page" aria-label={`${opp.name} on ${map.name}`}>
+      <header className="rp-head">
+        <div>
+          <h2>{opp.name}: {map.name}</h2>
+          <p className="rp-meta">{data.gamesOnMap} earlier {data.gamesOnMap === 1 ? 'game' : 'games'} on this map · {data.rounds.defence} defence rounds · {data.rounds.attack} attack rounds</p>
         </div>
-        <span className="demo-chip">{index.demo ? 'DEMO DATA' : 'GRID DATA · LOCAL ONLY'}</span>
+        <span className="rp-src">{index.demo ? 'Demo data' : 'GRID data, local only'}</span>
       </header>
 
-      {noHabit && (
-        <p className="notice">Only {data.gamesOnMap} earlier {data.gamesOnMap === 1 ? 'game' : 'games'} on this map, so every spot is labelled “Too few rounds”. Prepare for the map, and check early in the match.</p>
-      )}
-      <p className="small">
-        <strong>{all.length}</strong> spots: <LabelBadge label="habit" showCount={false} /> {counts.habit} · <LabelBadge label="standard" showCount={false} /> {counts.standard} · <LabelBadge label="too_few" showCount={false} /> {counts.too_few}
-      </p>
+      {noHabit && <p className="rp-note">Only {data.gamesOnMap} earlier {data.gamesOnMap === 1 ? 'game' : 'games'} on this map, so every spot is labelled “Too few rounds”. Prepare for the map, and check early in the match.</p>}
 
-      <div className="report-maps">
+      <div className="rp-maps">
         {sides.map((s) => (
-          <MapView key={s} map={map} interactive={false} caption={`${s === 'defence' ? 'Defence' : 'Attack'}: all utility (heat = share of rounds)`}
-            heat={perSide[s].map((f) => ({ x: f.spot.x, y: f.spot.y, v: f.share }))}>
-            {(z) => perSide[s].filter((f) => f.spot.label === 'habit').map((f) => (
-              <SpotMarker key={f.spot.id} x={f.spot.x} y={f.spot.y} label="habit" name={f.spot.name} rounds={f.rounds} zoom={z} />
-            ))}
-          </MapView>
+          <figure key={s}>
+            <figcaption>{s === 'defence' ? 'Defence' : 'Attack'}: {perSide[s].length} spots</figcaption>
+            <MapCanvas mapId={map.id}>
+              <ReportMarks spots={perSide[s]} />
+            </MapCanvas>
+          </figure>
         ))}
       </div>
-      <BeforeLegend compact />
+      <p className="rp-key">
+        <LabelBadge label="habit" showCount={false} /> {counts.habit}
+        <LabelBadge label="standard" showCount={false} /> {counts.standard}
+        <LabelBadge label="too_few" showCount={false} /> {counts.too_few}
+        <span>The number in each spot is its rounds. Spots are where the player stood when they used the ability.</span>
+      </p>
 
-      <h3>Their habits</h3>
-      {habits.length === 0 ? <p className="muted">No spot clearly differs from the league on this map.</p> : (
-        <table className="table compact">
-          <thead><tr><th>Spot</th><th>Side</th><th>Utility</th><th>Label</th><th className="num">Opponent</th><th className="num">League</th><th className="num">Rounds</th></tr></thead>
-          <tbody>
-            {habits.slice(0, 10).map((f) => (
-              <tr key={f.spot.id}>
-                <td>{f.spot.name}</td><td>{f.spot.side}</td><td>{CATEGORY_LABELS[f.spot.category].split(' (')[0]}</td>
-                <td><LabelBadge label="habit" showCount={false} /></td>
-                <td className="num">{pct(f.share)}</td><td className="num">{pct(f.leagueShare)}</td><td className="num">{f.rounds}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <section>
+        <h3>Their habits{habits.length > MAX_HABITS ? ` (top ${MAX_HABITS} of ${habits.length})` : ''}</h3>
+        {habits.length === 0 ? <p className="muted">No spot clearly differs from the league on this map.</p> : (
+          <div className="tscroll"><table className="dtable rp-table">
+            <thead><tr><th scope="col">Spot</th><th scope="col">Side</th><th scope="col">Utility</th><th scope="col" className="num">Them</th><th scope="col" className="num">League</th><th scope="col" className="num">Rounds</th></tr></thead>
+            <tbody>
+              {habits.slice(0, MAX_HABITS).map((f) => (
+                <tr key={f.spot.id}>
+                  <th scope="row">{f.spot.name}</th><td>{f.spot.side === 'defence' ? 'Defence' : 'Attack'}</td><td>{CATEGORY_LABELS[f.spot.category].split(' (')[0]}</td>
+                  <td className="num cond">{pct(f.share)}</td><td className="num cond">{pct(f.leagueShare)}</td><td className="num cond">{f.rounds}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+        )}
+      </section>
 
-      <div className="report-cols">
-        <div>
-          <h3>Operator (descriptive)</h3>
-          <ul className="plain small">
+      <div className="rp-cols">
+        <section>
+          <h3>Operator</h3>
+          <ul>
             {op.map((p) => (
               <li key={p.name}>{p.name} ({p.agent}): {pct(p.byMap[map.id]?.share ?? 0)} of rounds on this map ({p.byMap[map.id]?.rounds ?? 0} rounds). Attack {pct(p.attackShare)}, defence {pct(p.defenceShare)} across all maps.</li>
             ))}
           </ul>
-          <p className="small muted">Team buys an Operator in {pct(data.operator.teamRate.attack)} of attack and {pct(data.operator.teamRate.defence)} of defence rounds.</p>
-        </div>
-        <div>
-          <h3>Standard: don't over-prep</h3>
+          <p className="muted">The team buys an Operator in {pct(data.operator.teamRate.attack)} of attack and {pct(data.operator.teamRate.defence)} of defence rounds. Descriptive only.</p>
+        </section>
+        <section>
+          <h3>Standard: don't over-prepare</h3>
           {data.standard.length === 0 ? <p className="muted">Nothing with enough rounds.</p> : (
-            <ul className="plain small">{data.standard.slice(0, 4).map((s) => <li key={s}>{s}</li>)}</ul>
+            <ul>{data.standard.slice(0, 4).map((s) => <li key={s}>{s}</li>)}</ul>
           )}
-        </div>
+        </section>
       </div>
-      <h3>Games behind this page</h3>
-      <p className="small">{data.games.map((g) => `G${g.g} ${g.result} ${g.score} vs ${g.vs}`).join(' · ')}</p>
-      <p className="muted small report-foot">Cold Read · {index.demo ? 'fabricated demo data' : 'local GRID data, not for redistribution'} · every figure shows its round count · prep and review use only, not for use during a match.</p>
+      <section>
+        <h3>Games behind this page</h3>
+        <p>{data.games.map((g) => `G${g.g} ${g.result} ${g.score} vs ${g.vs}`).join(' · ')}</p>
+      </section>
+      <p className="rp-foot">Cold Read · {index.demo ? 'fabricated demo data' : 'local GRID data, not for redistribution'} · every figure shows its round count · prep and review only, not for use during a match.</p>
     </article>
   );
 }
 
 export default function Report() {
   const index = useIndex();
-  const [params, set] = useParamSetter();
+  const [params] = useParamSetter();
   const oppId = params.get('opp') ?? index.opponents[0].id;
   const opp = index.opponents.find((o) => o.id === oppId) ?? index.opponents[0];
   const mapSel = effectiveMap(index, opp.id, params.get('map'));
   const maps = mapSel === 'all' ? index.maps.filter((m) => (opp.gamesOnMap[m.id] ?? 0) > 0) : index.maps.filter((m) => m.id === mapSel);
   return (
-    <>
+    <div className="doc wide report">
       <PageHeader
         title="Scouting report"
-        sub="One A4 page per map. Use Print, then choose “Save as PDF” if you want a file."
-        actions={<button className="btn primary" onClick={() => window.print()}>Print</button>}
+        sub="One A4 page per map. Choose the opponent and the map in the top bar; Print, then “Save as PDF”, gives a file."
+        actions={<button type="button" className="btn primary cut" onClick={() => window.print()}>Print this brief</button>}
       />
-      <div className="controls no-print">
-        <OpponentPicker opponents={index.opponents} value={opp.id} onChange={(id) => set({ opp: id })} />
-        <MapPicker maps={index.maps} games={opp.gamesOnMap} value={mapSel} onChange={(id) => set({ map: id })} allowAll />
+      <div className="rp-sheets">
+        {(maps.length ? maps : index.maps.slice(0, 1)).map((m) => <ReportSheet key={`${opp.id}-${m.id}`} opp={opp} map={m} />)}
       </div>
-      {(maps.length ? maps : index.maps.slice(0, 1)).map((m) => <ReportSheet key={`${opp.id}-${m.id}`} opp={opp} map={m} />)}
-    </>
+    </div>
   );
 }

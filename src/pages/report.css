@@ -1,0 +1,82 @@
+/* Scouting report (design doc §7.5): on screen, sheets on the page surface; on paper, black on white, one A4 page per map. */
+.report .page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; flex-wrap: wrap; }
+.report .header-actions .btn { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; font-size: 15px; font-weight: 600; border: 0; border-radius: 0; }
+.report .header-actions .btn:active { transform: scale(.97); }
+.rp-sheets { display: flex; flex-direction: column; gap: 40px; margin-top: 40px; }
+.report-page { background: var(--s1); padding: 32px; max-width: 920px; }
+.rp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--rule); }
+.report-page h2 { font-size: 26px; font-weight: 700; font-stretch: 75%; margin: 0; }
+.report-page h3 { font-size: 16px; font-weight: 600; margin: 28px 0 10px; }
+.report-page p, .report-page li { font-size: 14px; line-height: 1.55; }
+.report-page p { max-width: none; }
+.report-page ul { margin: 0; padding-left: 18px; }
+.report-page li { margin-bottom: 6px; }
+.rp-meta { color: var(--t2); margin: 6px 0 0 !important; }
+.rp-src { flex: none; font-size: 13px; font-weight: 600; color: var(--t2); border: 1px solid var(--rule); padding: 3px 8px; }
+.rp-note { background: var(--s2); padding: 10px 14px; margin: 16px 0 0 !important; max-width: none !important; }
+/* the maps are 80 mm wide on screen too, so the screen is an exact preview of the paper (tapes are laid out in px) */
+.rp-maps { display: grid; grid-template-columns: 300px 300px; justify-content: space-between; gap: 20px; margin-top: 20px; max-width: 700px; }
+.rp-maps figure { margin: 0; min-width: 0; }
+.rp-maps figcaption { font-size: 13px; font-weight: 600; color: var(--t2); margin-bottom: 8px; }
+.report .mapcanvas { max-width: none; }
+.rp-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 14px 0 0 !important; max-width: none !important; color: var(--t2); font-size: 13px !important; }
+.rp-key .badge { font-size: 13px; margin-left: 8px; }
+.rp-key .badge:first-child { margin-left: 0; }
+.rp-key > span:last-child { flex-basis: 100%; }
+.rp-table { font-size: 14px; }
+.rp-table td, .rp-table tbody th { padding: 8px 10px; }
+.rp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.rp-foot { margin: 28px 0 0 !important; padding-top: 12px; border-top: 1px solid var(--rule); color: var(--t3); font-size: 13px !important; font-weight: 500; max-width: none !important; }
+
+/* a spot: its label shape (the Before map's diamond) with the round count inside */
+.rm { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; display: grid; place-items: center; }
+.rm::before { content: ''; position: absolute; inset: 0; transform: rotate(45deg); }
+.rm.habit::before { background: var(--read); box-shadow: 0 0 0 1.5px var(--bg); }
+.rm.standard::before { border: 2px solid var(--t2); background: rgb(32, 31, 28); }
+.rm.too_few::before { border: 2px dashed var(--t3); background: rgb(25, 24, 22); }
+.rm-n { position: relative; font-size: 10px; font-weight: 700; line-height: 1; color: var(--t1); }
+.rm.habit .rm-n { color: var(--bg); }
+
+@media (max-width: 699px) {
+  .report-page { padding: 20px 16px; }
+  .rp-maps { grid-template-columns: minmax(0, 300px); }
+  .rp-cols { grid-template-columns: 1fr; }
+  .rp-head { flex-direction: column; }
+}
+
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  /* paper: every token flips to black on white */
+  html:root { --bg: #fff; --s1: #fff; --s2: #f0f0f0; --s3: #d8d8d8; --t1: #000; --t2: #222; --t3: #444; --rule: #999; --read: #000; color-scheme: light; }
+  html, body, .shell, main { background: #fff !important; color: #000; }
+  .report .page-header, .topbar, .statusbar, .skip { display: none !important; }
+  main, .doc { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  .rp-sheets { margin: 0; gap: 0; display: block; }
+  .report-page { padding: 0; max-width: none; break-after: page; }
+  .report-page:last-child { break-after: auto; }
+  .rp-src { border-color: #000; }
+  .rp-maps { gap: 6mm; margin-top: 4mm; }
+  .report .mapcanvas { background: #fff; }
+  .report .mapcanvas > img { filter: grayscale(1) contrast(1.15); }
+  .report .tape { background: #fff; color: #000; }
+  .rm, .rm::before, .rm-n, .badge::before { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  /* habit: black outline and a dark hatched fill, so it survives greyscale printing */
+  .rm.habit::before, .badge-habit::before { background: repeating-linear-gradient(45deg, #000 0 1.5px, #777 1.5px 3px); border: 1.5px solid #000; box-shadow: none; }
+  .rm.standard::before { background: #fff; border-color: #000; }
+  .rm.too_few::before { background: #fff; border-color: #444; }
+  .rm-n, .rm.habit .rm-n { color: #000; }
+  .rm.habit .rm-n { background: #fff; padding: 1px 1px 0; } /* readable over the hatching */
+  /* one A4 page per map: 273 mm of height for everything below */
+  .rp-head { padding-bottom: 3mm; }
+  .report-page h2 { font-size: 18pt; }
+  .rp-key { margin-top: 3mm !important; font-size: 8.5pt !important; }
+  .report-page h3 { font-size: 11pt; margin: 3mm 0 1mm; }
+  .report-page p, .report-page li, .rp-table { font-size: 8.5pt; line-height: 1.4; }
+  .report-page li { margin-bottom: 1mm; }
+  .rp-table td, .rp-table tbody th { padding: 0.6mm 2mm; }
+  .rp-table td.num { font-size: 9pt; }
+  .rp-table thead th { padding: 0 2mm 1.5mm; font-size: 8pt; }
+  .rp-cols { gap: 8mm; }
+  .rp-foot { margin-top: 4mm !important; padding-top: 2mm; font-size: 8pt !important; }
+  .report-page section, .rp-maps { break-inside: avoid; }
+}
