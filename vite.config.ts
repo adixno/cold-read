@@ -32,6 +32,8 @@ function localData(): Plugin {
 }
 
 export default defineConfig({
+  // GitHub Pages serves the site under /<repo>/: BASE_PATH=/cold-read/ npm run build
+  base: process.env.BASE_PATH ?? '/',
   plugins: [react(), localData()],
   server: { port: 5173 },
   test: { include: ['tests/**/*.test.{ts,tsx}'], environment: 'node' },
