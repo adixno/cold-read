@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { TIME_BUCKETS } from '../types';
 import type { ScoutingFile } from '../types';
 import type { FilteredSpot } from '../lib/filters';
-import { LABELS, fmtDate, pct } from '../lib/format';
+import { LABELS, fmtDate, pct, plural } from '../lib/format';
 import { Modal } from './Modal';
 import { Bar, Card, LabelBadge } from './ui';
 
@@ -13,12 +13,12 @@ function whyLabel(fs: FilteredSpot, file: ScoutingFile): string {
   if (spot.label === 'too_few') {
     return r.minRounds === null
       ? `Only ${file.gamesOnMap} earlier ${file.gamesOnMap === 1 ? 'game' : 'games'} on this map: fewer than 3, so no spot gets a stronger label.`
-      : `${spot.rounds} rounds is under the minimum of ${r.minRounds} for ${file.gamesOnMap} earlier games.`;
+      : `${plural(spot.rounds, 'round')} is under the minimum of ${r.minRounds} for ${plural(file.gamesOnMap, 'earlier game')}.`;
   }
   if (spot.label === 'habit') {
-    return `${pct(own)} of their rounds vs ${pct(spot.leagueShare)} for the league: at least ${r.habitMinGapPts} points and ${r.habitMinRatio}× higher, with ${spot.rounds} rounds (minimum ${r.minRounds}).`;
+    return `${pct(own)} of their rounds vs ${pct(spot.leagueShare)} for the league: at least ${r.habitMinGapPts} points and ${r.habitMinRatio}× higher, with ${plural(spot.rounds, 'round')} (minimum ${r.minRounds}).`;
   }
-  return `${pct(own)} of their rounds vs ${pct(spot.leagueShare)} for the league: not clearly different, with ${spot.rounds} rounds.`;
+  return `${pct(own)} of their rounds vs ${pct(spot.leagueShare)} for the league: not clearly different, with ${plural(spot.rounds, 'round')}.`;
 }
 
 export function SpotDetail({ fs, file }: { fs: FilteredSpot | undefined; file: ScoutingFile }) {
@@ -49,13 +49,13 @@ export function SpotDetail({ fs, file }: { fs: FilteredSpot | undefined; file: S
       <p className="small"><strong>Why this label:</strong> {whyLabel(fs, file)}</p>
       <dl className="kv">
         <dt>Opponent</dt>
-        <dd>{pct(spot.rounds / spot.totalRounds)} of {spot.totalRounds} {spot.side} rounds ({spot.rounds} rounds)</dd>
+        <dd>{pct(spot.rounds / spot.totalRounds)} of {spot.totalRounds} {spot.side} rounds ({plural(spot.rounds, 'round')})</dd>
         <dt>League</dt>
         <dd>{pct(spot.leagueShare)}</dd>
         <dt>With current filters</dt>
-        <dd>{fs.rounds} rounds ({pct(fs.share)}) vs league {pct(fs.leagueShare)}</dd>
+        <dd>{plural(fs.rounds, 'round')} ({pct(fs.share)}) vs league {pct(fs.leagueShare)}</dd>
       </dl>
-      <button className="btn" onClick={() => setOpen(true)}>Show the {fs.rounds} rounds behind this spot</button>
+      <button className="btn" onClick={() => setOpen(true)}>{fs.rounds === 1 ? 'Show the round behind this spot' : `Show the ${fs.rounds} rounds behind this spot`}</button>
 
       <h3>When in the round</h3>
       <table className="table compact">

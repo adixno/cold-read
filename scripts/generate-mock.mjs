@@ -552,13 +552,13 @@ write('methodology.json', {
     {
       id: 'blend', title: 'League average + team history beats league average alone',
       value: '+3.2 pts', interval: '95% range +2.7 to +3.7',
-      detail: 'Share of a team’s sentinel casts landing in the predicted top 5 spots: 34.2% vs 31.0% (5,386 cases). Tuned on 2025 games, scored once on 2026 games.',
+      detail: 'Share of a team’s sentinel casts landing in the predicted top 5 spots: 34.2% vs 31.0% (5,386 cases). Tuned on 2025 games, scored once on 2026 games (all series in the GRID data).',
       status: 'pending_verification', numbers: { lo: 2.7, hi: 3.7, point: 3.2 },
     },
     {
       id: 'thin', title: 'Same, for teams with under 5 earlier games on the map',
       value: '+2.3 pts', interval: '95% range +1.8 to +2.9',
-      detail: '32.6% vs 30.2% (3,554 cases). The interval comes from the v3 brief; the 11 Dec plan gives the point value only.',
+      detail: '32.6% vs 30.2% (3,554 cases).',
       status: 'pending_verification', numbers: { lo: 1.8, hi: 2.9, point: 2.3 },
     },
     {
@@ -587,7 +587,7 @@ write('methodology.json', {
     { title: 'Team history', body: 'This team’s own past rounds on this map and side.' },
     { title: 'Blend', body: 'Start from the league average and adjust it with the team’s history instead of replacing it.' },
     { title: 'Labels', body: 'Their habit, Standard or Too few rounds, always shown with the round count.' },
-    { title: 'Backtest', body: 'Pretend it is the day before each past match and use only earlier data. Tune on 2025, score once on 2026. Attack and defence are kept separate.' },
+    { title: 'Backtest', body: 'Pretend it is the day before each past match and use only earlier data. Tuned on 2025 games and scored once on 2026 games, across all 857 series in the GRID data (Game Changers and VCT). Attack and defence are kept separate.' },
   ],
   dataFacts: [
     { label: 'Matches in the source data', value: '857 (about 2,000 maps), 2025 and 2026' },
@@ -598,7 +598,7 @@ write('methodology.json', {
     { label: 'Maps with a thin opponent history', value: '18 of 21 Cloud9 GC maps and 31 of 45 Cloud9 VCT maps had fewer than 5 earlier games' },
   ],
   labelRules: [
-    { label: 'habit', rule: 'Demo rule: enough rounds (8 with 5+ games on the map, 12 with 3-4 games), at least 10 points above the league share and at least 1.4 times the league share. Real thresholds come from the estimates owner.' },
+    { label: 'habit', rule: 'Demo rule: enough rounds (8 with 5+ games on the map, 12 with 3-4 games), at least 10 points above the league share and at least 1.4 times the league share.' },
     { label: 'standard', rule: 'Enough rounds, but the team’s share is within the league’s range.' },
     { label: 'too_few', rule: 'Fewer rounds than the minimum, or fewer than 3 earlier games on the map: not enough of their own rounds to say.' },
   ],

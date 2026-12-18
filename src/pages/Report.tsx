@@ -4,7 +4,7 @@ import type { MapInfo, OpponentInfo, ScoutingFile, Side } from '../types';
 import { CATEGORY_LABELS } from '../types';
 import { useForcedEmpty, useIndex, useJson } from '../lib/data';
 import { filterSpots, sortByImportance, DEFAULT_FILTERS, type FilteredSpot } from '../lib/filters';
-import { LABELS, pct } from '../lib/format';
+import { LABELS, pct, plural } from '../lib/format';
 import { effectiveMap } from '../lib/maps';
 import { useParamSetter } from '../lib/params';
 import { MapCanvas, useMapSize } from '../board/MapCanvas';
@@ -22,7 +22,7 @@ function ReportMarks({ spots }: { spots: FilteredSpot[] }) {
     <>
       {spots.map((f) => (
         <span key={f.spot.id} className={`rm ${f.spot.label}`} style={{ left: `${f.spot.x * 100}%`, top: `${f.spot.y * 100}%`, transform: fan[f.spot.id] ? `translate(${fan[f.spot.id].dx}px, ${fan[f.spot.id].dy}px)` : undefined }}
-          role="img" aria-label={`${f.spot.name}, ${LABELS[f.spot.label].text}, ${f.rounds} rounds`}>
+          role="img" aria-label={`${f.spot.name}, ${LABELS[f.spot.label].text}, ${plural(f.rounds, 'round')}`}>
           <span className="rm-n cond" aria-hidden="true">{f.rounds}</span>
         </span>
       ))}
@@ -56,7 +56,7 @@ function ReportSheet({ opp, map }: { opp: OpponentInfo; map: MapInfo }) {
       <header className="rp-head">
         <div>
           <h2>{opp.name}: {map.name}</h2>
-          <p className="rp-meta">{data.gamesOnMap} earlier {data.gamesOnMap === 1 ? 'game' : 'games'} on this map · {data.rounds.defence} defence rounds · {data.rounds.attack} attack rounds</p>
+          <p className="rp-meta">{data.gamesOnMap} earlier {data.gamesOnMap === 1 ? 'game' : 'games'} on this map · {plural(data.rounds.defence, 'defence round')} · {plural(data.rounds.attack, 'attack round')}</p>
         </div>
         <span className="rp-src">{index.demo ? 'Demo data' : 'GRID data, local only'}</span>
       </header>
@@ -102,7 +102,7 @@ function ReportSheet({ opp, map }: { opp: OpponentInfo; map: MapInfo }) {
           <h3>Operator</h3>
           <ul>
             {op.map((p) => (
-              <li key={p.name}>{p.name} ({p.agent}): {pct(p.byMap[map.id]?.share ?? 0)} of rounds on this map ({p.byMap[map.id]?.rounds ?? 0} rounds). Attack {pct(p.attackShare)}, defence {pct(p.defenceShare)} across all maps.</li>
+              <li key={p.name}>{p.name} ({p.agent}): {pct(p.byMap[map.id]?.share ?? 0)} of rounds on this map ({plural(p.byMap[map.id]?.rounds ?? 0, 'round')}). Attack {pct(p.attackShare)}, defence {pct(p.defenceShare)} across all maps.</li>
             ))}
           </ul>
           <p className="muted">The team buys an Operator in {pct(data.operator.teamRate.attack)} of attack and {pct(data.operator.teamRate.defence)} of defence rounds. Descriptive only.</p>

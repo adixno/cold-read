@@ -5,6 +5,7 @@ import { fmtDate } from '../lib/format';
 import { effectiveMap } from '../lib/maps';
 import { HelpModal } from './Help';
 import { TeamLogo } from './TeamLogo';
+import { usePageTransitions } from '../lib/pageTransition';
 
 // Main pages (design doc §7); the print report and the QA demo guide live in the footer.
 const NAV = [
@@ -14,7 +15,16 @@ const NAV = [
   { to: '/track-record', label: 'Track record' },
   { to: '/methodology', label: 'Method' },
 ];
+const TABS = NAV.map((n) => n.to); // page transitions slide in this order
 const CARRY = ['opp', 'map', 'state'];
+/** Team-only tools (state switcher, data switch, QA guide link) show after visiting any page with ?dev=1, for the
+    rest of the tab's session; ?dev=0 hides them again. Judges and coaches never see them. */
+function useDevTools(flag: string | null) {
+  if (flag === '1') sessionStorage.setItem('coldread-dev', '1');
+  if (flag === '0') sessionStorage.removeItem('coldread-dev');
+  return sessionStorage.getItem('coldread-dev') === '1';
+}
+
 const FOOTER_PAGES = [{ to: '/report', label: 'Scouting report' }, { to: '/demo', label: 'Demo guide' }];
 
 /** Tab title per page (WCAG 2.4.2): "After the match · Cold Read"; Home is just "Cold Read". */
@@ -28,6 +38,8 @@ export function Layout() {
   const { search, pathname } = useLocation();
   const [params, setParams] = useSearchParams();
   const [help, setHelp] = useState(false);
+  const fadeLinks = usePageTransitions(TABS);
+  const dev = useDevTools(params.get('dev'));
   const carry = new URLSearchParams();
   for (const k of CARRY) if (params.get(k)) carry.set(k, params.get(k)!);
   const q = carry.toString() ? `?${carry}` : '';
@@ -52,7 +64,7 @@ export function Layout() {
     : `GRID data (local only): ${index.source?.scope ?? 'VCT Americas 2025'}, ${index.source?.series ?? ''} series, ${index.source?.rounds?.toLocaleString() ?? ''} rounds. Derived on this machine, not for redistribution.`;
 
   return (
-    <div className="shell">
+    <div className="shell" onClickCapture={fadeLinks}>
       <a className="skip" href="#main">Skip to content</a>
       <header className="topbar no-print">
         <NavLink to="/" className="mark cond" aria-label="Cold Read, home">
@@ -62,7 +74,7 @@ export function Layout() {
         <nav aria-label="Main" className="tabs">
           {NAV.map((n) => (
             <NavLink key={n.to} to={{ pathname: n.to, search: n.to === '/' ? '' : q }} end={n.end} className={({ isActive }) => (isActive ? 'nav active' : 'nav')}>
-              {n.label}
+              {({ isActive }) => <>{n.label}{isActive && <span className="tab-line" aria-hidden="true" />}</>}
             </NavLink>
           ))}
         </nav>
@@ -96,9 +108,9 @@ export function Layout() {
             </label>
           )}
         </div>
-        <span className="source" title={source}>{index.demo ? 'Demo data' : 'GRID data, local only'}</span>
+        <span className="source" title={source}>{index.demo ? 'Demo data' : <>GRID data<span className="src-more">, local only</span></>}</span>
         <button className="btn" onClick={() => setHelp(true)}>Help</button>
-        <details className="demo-menu">
+        {dev && <details className="demo-menu">
           <summary>{index.demo ? 'Demo states' : 'View states'}</summary>
           <div className="menu">
             <button onClick={() => setDataMode(index.demo ? 'local' : 'demo')}>{index.demo ? 'Switch to local GRID data' : 'Switch to fabricated demo data'}</button>
@@ -107,7 +119,7 @@ export function Layout() {
             <button onClick={() => patch({ state: 'error' })}>Error</button>
             <button onClick={() => patch({ state: 'empty' })}>Empty</button>
           </div>
-        </details>
+        </details>}
       </header>
       <p className="sr-only" role="note">{source}</p>
       <main id="main" tabIndex={-1}>
@@ -116,7 +128,7 @@ export function Layout() {
       <footer className="statusbar no-print">
         <span className="inline-logo"><TeamLogo brand={index.homeBrand} size={18} /> {index.homeTeam}</span>
         <NavLink to={{ pathname: '/report', search: q }}>Scouting report</NavLink>
-        <NavLink to={{ pathname: '/demo', search: q }}>{index.demo ? 'Demo guide' : 'Use cases'}</NavLink>
+        {dev && <NavLink to={{ pathname: '/demo', search: q }}>{index.demo ? 'Demo guide' : 'Use cases'}</NavLink>}
         <span>Prep and review only, not for use during a match</span>
         <span>Cold Read is not endorsed by Riot Games</span>
       </footer>

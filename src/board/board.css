@@ -14,14 +14,14 @@
 
 /* Layout (design doc §7, §9) */
 /* the map column is exactly the map's width (capped by screen height), and the whole board is centred: no empty strip */
-.board { --map: calc(100svh - 140px); display: grid; justify-content: center; grid-template-columns: minmax(0, var(--map)) 176px 420px; grid-template-areas: "map col side" "map col below"; grid-template-rows: auto 1fr; gap: 0 28px; padding: 24px 32px 32px; }
+.board { --map: calc(100svh - 140px); display: grid; justify-content: center; grid-template-columns: minmax(0, var(--map)) 176px 420px; grid-template-areas: "map col side" "map col below"; grid-template-rows: auto 1fr; gap: 0 40px; padding: 32px 32px 48px; }
 .board-map { grid-area: map; min-width: 0; }
 .board-col { grid-area: col; min-width: 0; }
 .board-side { grid-area: side; min-width: 0; }
-.board-below { grid-area: below; min-width: 0; margin-top: 28px; }
-@media (min-width: 1200px) { .board.below-wide { grid-template-areas: "map col side" "below below below"; } .board.below-wide .board-below { margin-top: 48px; } }
+.board-below { grid-area: below; min-width: 0; margin-top: 40px; }
+@media (min-width: 1200px) { .board.below-wide { grid-template-areas: "map col side" "below below below"; } .board.below-wide .board-below { margin-top: 72px; } }
 @media (max-width: 1199px) {
-  .board { grid-template-columns: minmax(0, var(--map)) 168px; grid-template-areas: "side side" "map col" "below below"; grid-template-rows: auto; gap: 24px; }
+  .board { grid-template-columns: minmax(0, var(--map)) 168px; grid-template-areas: "side side" "map col" "below below"; grid-template-rows: auto; gap: 32px; }
   .board-below { margin-top: 0; }
 }
 @media (max-width: 699px) {
@@ -40,8 +40,8 @@
 
 /* Ladder (design doc §7.1, §9) */
 .ladder { display: flex; flex-direction: column; gap: 2px; }
-.ladder-head { display: flex; justify-content: space-between; color: var(--t3); font-size: 12px; font-weight: 500; padding: 0 10px 8px; }
-.rung { display: grid; grid-template-columns: 26px 18px 14px 1fr; align-items: center; gap: 6px; height: 27px; padding: 0 10px; border: 0; background: none; color: var(--t2); cursor: pointer; text-align: left; transition: background-color 120ms ease, color 120ms ease; }
+.ladder-head { display: flex; justify-content: space-between; color: var(--t3); font-size: 12px; font-weight: 500; padding: 0 10px 12px; }
+.rung { display: grid; grid-template-columns: 26px 18px 14px 1fr; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 0; background: none; color: var(--t2); cursor: pointer; text-align: left; transition: background-color 120ms ease, color 120ms ease; }
 @media (hover: hover) { .rung:hover { background: var(--s2); color: var(--t1); } }
 .rung[aria-selected="true"] { background: var(--t1); color: var(--bg); clip-path: var(--cut); margin-right: -4px; } /* highlights stick out */
 .rung .n { font-weight: 600; font-size: 16px; }
@@ -56,7 +56,7 @@
 .mk { width: 9px; height: 9px; background: var(--read); transform: rotate(45deg) scale(0.85); box-shadow: 0 1px 2px var(--read-shadow); }
 .mk.dim { background: #5c5137; box-shadow: none; } /* solid blend, not opacity, so overlaps never darken */
 .rung[aria-selected="true"] .mk { background: #8a6a00; }
-.ladder-break { display: flex; align-items: center; gap: 8px; color: var(--t3); font-size: 11px; font-weight: 500; padding: 6px 10px; }
+.ladder-break { display: flex; align-items: center; gap: 8px; color: var(--t3); font-size: 11px; font-weight: 500; padding: 12px 10px; }
 .ladder-break::before, .ladder-break::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
 
 @media (max-width: 699px) { /* wrapped grid, never sideways scroll */
@@ -75,12 +75,12 @@
 @media (prefers-reduced-motion: reduce) { .cn .roll { animation: none; } }
 
 /* shared by After and Before: map heading, page title, meta line, messages, loading shapes */
-.maphead { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-height: 24px; margin-bottom: 12px; }
+.maphead { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-height: 24px; margin-bottom: 16px; }
 .maphead b { font-weight: 600; font-size: 16px; }
 .maphead span { color: var(--t2); font-size: 13px; }
 .board-title { font-weight: 700; font-size: 40px; line-height: 1; margin: 0; text-wrap: balance; }
-.meta { color: var(--t2); margin: 8px 0 0; font-size: 14px; text-wrap: pretty; }
+.meta { color: var(--t2); margin: 12px 0 0; font-size: 14px; text-wrap: pretty; }
 .meta b { font-weight: 600; } .meta .won { color: var(--ally); } .meta .lost { color: var(--enemy); }
 .board-msg { padding: 32px; }
-.skeleton .sk-row { height: 25px; margin-bottom: 2px; background: var(--s1); }
+.skeleton .sk-row { height: 28px; margin-bottom: 2px; background: var(--s1); }
 .skeleton .sk-finding { height: 64px; background: var(--s1); margin-bottom: 4px; }

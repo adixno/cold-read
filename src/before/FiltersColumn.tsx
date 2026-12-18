@@ -46,17 +46,18 @@ const CATS: { id: Category; label: string }[] = [
 ];
 
 /** The Before filters column (design doc §7.2): side, utility (Sentinel with setup/used), player or agent, time in round. */
-export function FiltersColumn({ facets, filters, side, onSide, onChange, onReset, active }: {
+export function FiltersColumn({ facets, filters, side, defaultCat, onSide, onChange, onReset, active }: {
   facets: FacetOptions | null;
   filters: Filters;
   side: Side;
+  defaultCat: Category; // left out of the URL
   onSide(s: Side): void;
   onChange(patch: Record<string, string | undefined>): void;
   onReset(): void;
   active: boolean;
 }) {
   const who = filters.player !== 'all' ? `p:${filters.player}` : filters.agent !== 'all' ? `a:${filters.agent}` : 'all';
-  const cat = filters.category === 'all' ? 'sentinel' : filters.category;
+  const cat = filters.category === 'all' ? defaultCat : filters.category;
   return (
     <div className="fcol">
       <h2 className="fh">Side</h2>
@@ -64,7 +65,7 @@ export function FiltersColumn({ facets, filters, side, onSide, onChange, onReset
         items={[{ key: 'defence', label: 'Defence', checked: side === 'defence' }, { key: 'attack', label: 'Attack', checked: side === 'attack' }]} />
 
       <h2 className="fh">Utility</h2>
-      <Group label="Utility" kind="radio" onPick={(k) => onChange({ cat: k === 'sentinel' ? undefined : k, use: undefined, player: undefined, agent: undefined, ability: undefined })}
+      <Group label="Utility" kind="radio" onPick={(k) => onChange({ cat: k === defaultCat ? undefined : k, use: undefined, player: undefined, agent: undefined, ability: undefined })}
         items={CATS.map((c) => ({ key: c.id, label: c.label, count: facets?.categories[c.id] ?? 0, checked: cat === c.id, disabled: cat !== c.id && (facets?.categories[c.id] ?? 0) === 0 }))} />
       {cat === 'sentinel' && (
         <Group label="Sentinel use" kind="radio" className="sub" onPick={(k) => onChange({ use: k === 'all' ? undefined : k })}

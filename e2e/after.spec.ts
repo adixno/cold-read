@@ -131,6 +131,7 @@ test('after: shortcuts off', async ({ page }) => {
 test('after: reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/after?match=demo-m1');
+  await expect(page.locator('.findingview .ring circle')).toBeAttached(); // waits for load; the 1 s checks below are about motion only
   await expect(page.locator('.findingview .ring circle')).toHaveCSS('stroke-dashoffset', '0px', { timeout: 1000 });
   await expect(page.locator('.findingview .rd.in').first()).toBeVisible({ timeout: 1000 });
   expect(await page.locator('.findingview .rd:not(.in)').count()).toBe(0);

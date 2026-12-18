@@ -52,20 +52,19 @@ export function OperatorPanel({ operator, map, maps }: { operator: Operator; map
 
       {operator.players.length === 0 && <p className="muted">No Operator rounds recorded for this team in the data (0 of {operator.totalRounds} rounds).</p>}
       {operator.players.length === 1 && <p className="muted small">Only one player held the Operator, so there is nobody to compare with.</p>}
-      {canCompare && a && b && <>
-      <h3>Compare two players</h3>
+      {canCompare && a && b && <details className="no-print-open">
+      <summary>Compare two players across maps and sides</summary>
       <div className="filters no-print">
         <label>Player A<select value={a.name} onChange={(e) => setA(e.target.value)}>{operator.players.map((p) => <option key={p.name} value={p.name}>{p.name} ({p.agent})</option>)}</select></label>
         <label>Player B<select value={b.name} onChange={(e) => setB(e.target.value)}>{operator.players.map((p) => <option key={p.name} value={p.name}>{p.name} ({p.agent})</option>)}</select></label>
       </div>
       <GroupedBars
         title="Share of rounds on the Operator"
-        orientation="vertical"
         max={0.7}
         rows={metrics(a).map((m, i) => ({ label: m.label, values: [m.v, metrics(b)[i]!.v] }))}
         series={[{ name: `${a.name} (${a.agent})`, color: '#0f6b66' }, { name: `${b.name} (${b.agent})`, color: '#d9772b' }]}
       />
-      </>}
+      </details>}
 
       <details className="no-print-open">
         <summary>Per-map breakdown (share and rounds)</summary>

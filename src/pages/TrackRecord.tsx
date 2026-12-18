@@ -3,7 +3,7 @@ import { Fragment, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { TrackMatch, TrackRecordFile } from '../types';
 import { useForcedEmpty, useIndex, useJson } from '../lib/data';
-import { fmtDate, pct } from '../lib/format';
+import { fmtDate, pct, plural } from '../lib/format';
 import { scatterDomain, summariseTrack } from '../lib/track';
 import { Scatter } from '../components/Charts';
 import { Empty, ErrorBox, LabelBadge, Loading, PageHeader } from '../components/ui';
@@ -43,7 +43,7 @@ function MatchRows({ m, mapName, max }: { m: TrackMatch; mapName: string; max: n
           <ul className="preds">
             {m.findings.map((f) => (
               <li key={f.text + f.side}>
-                <span className="pred-what">{f.text}<span className="pred-sub">{f.side === 'defence' ? 'Defence' : 'Attack'} · {f.rounds} rounds · <LabelBadge label={f.label} showCount={false} /></span></span>
+                <span className="pred-what">{f.text}<span className="pred-sub">{f.side === 'defence' ? 'Defence' : 'Attack'} · {plural(f.rounds, 'round')} · <LabelBadge label={f.label} showCount={false} /></span></span>
                 <Pair predicted={f.predictedShare} actual={f.actualShare} max={max} />
                 <span className={`res ${f.hit ? 'hit' : 'miss'}`}>{f.hit ? 'hit' : 'miss'}</span>
               </li>

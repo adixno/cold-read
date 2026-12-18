@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import type { Label } from '../types';
-import { LABELS } from '../lib/format';
+import { LABELS, plural } from '../lib/format';
 
 export function LabelBadge({ label, rounds, showCount = true }: { label: Label; rounds?: number; showCount?: boolean }) {
   const l = LABELS[label];
   return (
     <span className={`badge badge-${label}`} title={l.blurb}>
       {l.text}
-      {showCount && rounds !== undefined && <span className="badge-n"> · {rounds} rounds</span>}
+      {showCount && rounds !== undefined && <span className="badge-n"> · {plural(rounds, 'round')}</span>}
     </span>
   );
 }

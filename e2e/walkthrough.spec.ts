@@ -25,7 +25,7 @@ test('demo walkthrough', async ({ page }) => {
   await expect(page.getByText('Why this label:')).toBeVisible();
 
   // evidence modal
-  await page.getByRole('button', { name: /rounds behind this spot/ }).click();
+  await page.getByRole('button', { name: /behind this spot/ }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByRole('dialog').getByRole('row').nth(2)).toBeVisible();
   await page.getByRole('button', { name: 'Close' }).click();
@@ -55,8 +55,9 @@ test('demo walkthrough', async ({ page }) => {
   await page.goto('/before?opp=alpha&map=haven&side=defence&cat=sentinel&player=Tarn');
   await expect(page.getByText('No spots match these filters')).toBeVisible();
 
-  // operator compare
-  await expect(page.getByRole('heading', { name: 'Compare two players' })).toBeVisible();
+  // operator compare: folded by default, opens on click
+  await page.getByText('Compare two players across maps and sides').click();
+  await expect(page.getByText('Share of rounds on the Operator')).toBeVisible();
 
   // printable brief
   await page.goto('/before?opp=alpha&map=haven');

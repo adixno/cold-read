@@ -173,6 +173,7 @@ Each one confirms an action or shows a state change. All use transform and opaci
 | Skeleton, then reveal | While a match or scouting file loads: still shapes for the map frame, ladder rows and finding rows | Content fades in over the shapes, 200 ms; no shimmer |
 | Menu grows from its button | Match, opponent and map pickers | Scale from 0.96 and fade, origin at the button, 160 ms in, 120 ms out |
 | Checkbox tick | Time-in-round filters | Tick draws in, 150 ms |
+| Page change | Every link to another page (top bar, footer, in-page links, Home buttons) | Along the tabs the page slides the way you moved: old page leaves 24 px towards the far side (120 ms), new page enters 32 px from the near side (300 ms, from 60 ms); the tab underline glides to the new tab (300 ms, same curve). Pages outside the tabs (report, use cases) fade out and rise in 12 px. The new page appears once loaded (max 1.5 s wait) and starts at its top; the rest of the topbar holds still. Back/Forward: the new page enters from the same side. Reduced motion: fades only, underline jumps |
 | "How is this counted?" | Next to the rule line, linking to Method | Underline draws in, arrow moves 2 px, 150 ms |
 
 Not used, and why: 3D tilt, card-stack and avatar-group hovers (decoration, and nothing here is a card or a group), gooey reveal (no "add" action), error shake and input-clear dissolve (nothing to submit), text reveal and shimmer (they delay reading or loop), toasts (the copy confirms on its own button).
@@ -262,7 +263,7 @@ The question: "What will this opponent do on this map, and how sure are we?"
 
 ### 7.4 Method
 
-One 68-character column: the steps, label rules, tested findings with small interval bars, dropped ideas with their numbers, and limitations.
+An "On this page" list (sticky, marks the section being read, jumps without a history entry and moves focus to the heading) beside a reading column; paragraphs stay within 68 characters. Sections are spaced evenly: 64 px either side of a hairline. Each tested or dropped finding puts its words on the left and its number with the interval bar on the right (280 px), so the figures line up down the page; the data facts sit in two columns. Under 1100 px the list hides and the page is one column; under 700 px findings and facts stack. (16 Dec: replaced the single centred column, which read like a PDF.)
 
 ### 7.5 Scouting report (print)
 

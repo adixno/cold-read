@@ -2,7 +2,7 @@ import './before.css';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useCoverTapes, useMapSize } from '../board/MapCanvas';
 import type { FilteredSpot } from '../lib/filters';
-import { LABELS } from '../lib/format';
+import { LABELS, plural } from '../lib/format';
 
 export type Layer = 'them' | 'league' | 'both';
 
@@ -36,7 +36,7 @@ export function SpotMarks({ spots, selectedId, onSelect, layer }: { spots: Filte
       })}
       {layer !== 'league' && spots.map(({ spot, rounds }) => (
         <button key={spot.id} type="button" className={`sm ${spot.label}${spot.id === selectedId ? ' sel' : ''}`} style={{ left: `${spot.x * 100}%`, top: `${spot.y * 100}%` }}
-          aria-pressed={spot.id === selectedId} aria-label={`${spot.name}, ${LABELS[spot.label].text}, ${rounds} rounds`} onClick={() => onSelect(spot.id)}>
+          aria-pressed={spot.id === selectedId} aria-label={`${spot.name}, ${LABELS[spot.label].text}, ${plural(rounds, 'round')}`} onClick={() => onSelect(spot.id)}>
           <span>{spot.label === 'habit' ? rounds : ''}</span>
         </button>
       ))}

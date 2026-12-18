@@ -20,17 +20,31 @@ main:has(> .homepage) { padding: 0; max-width: none; min-height: 0; } /* Home si
 .strip span { width: 26px; height: 30px; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: var(--t3); background: var(--s1); }
 .strip span.on { background: var(--read); color: var(--bg); font-weight: 700; }
 
-/* Home -> After/Before: Home fades out, the next page fades in rising 12 px; the topbar holds still.
+/* Every page change (lib/pageTransition.ts): the old page fades out, the next fades in rising 12 px; the topbar holds still.
    Nothing on the map is matched up: on real data the next page often shows another map. */
 .topbar { view-transition-name: topbar; }
 html { scrollbar-gutter: stable; } /* a scrollbar appearing mid-transition resizes the page, and Chrome then cancels the transition */
+/* Pages outside the tabs (report, use cases): fade out, then rise in. */
 ::view-transition-old(root) { animation: 120ms ease-out both vt-fade-out; }
 ::view-transition-new(root) { animation: 280ms var(--ease) 60ms both vt-rise; }
+/* Along the tabs the page slides the way you moved: the exit is short and nearly gone before the entrance starts (two full pages must not overlap for long). */
+html[data-nav="forward"]::view-transition-old(root) { animation: 120ms ease-out both vt-out-left; }
+html[data-nav="forward"]::view-transition-new(root) { animation: 300ms var(--ease) 60ms both vt-in-right; }
+html[data-nav="back"]::view-transition-old(root) { animation: 120ms ease-out both vt-out-right; }
+html[data-nav="back"]::view-transition-new(root) { animation: 300ms var(--ease) 60ms both vt-in-left; }
+/* the tab underline glides to the new tab with the page, same curve and length */
+::view-transition-group(tab-line) { animation-duration: 300ms; animation-timing-function: var(--ease); }
 @keyframes vt-fade-out { to { opacity: 0; } }
 @keyframes vt-rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes vt-fade-in { from { opacity: 0; } }
+@keyframes vt-out-left { to { opacity: 0; transform: translateX(-24px); } }
+@keyframes vt-out-right { to { opacity: 0; transform: translateX(24px); } }
+@keyframes vt-in-right { from { opacity: 0; transform: translateX(32px); } }
+@keyframes vt-in-left { from { opacity: 0; transform: translateX(-32px); } }
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-new(root) { animation-name: vt-fade-in; }
+  html::view-transition-old(root), html[data-nav]::view-transition-old(root) { animation-name: vt-fade-out; } /* as specific as the slides, so it wins */
+  html::view-transition-new(root), html[data-nav]::view-transition-new(root) { animation-name: vt-fade-in; }
+  ::view-transition-group(tab-line) { animation-duration: 0s; }
   .home-acts .btn:active { transform: none; }
 }
 
@@ -44,21 +58,21 @@ html { scrollbar-gutter: stable; } /* a scrollbar appearing mid-transition resiz
 
 /* Document pages: one column of reading width; `.wide` for pages with a table beside a chart */
 main:has(> .doc) { padding: 0; max-width: none; }
-.doc { max-width: 760px; margin: 0 auto; padding: 48px 32px 80px; }
+.doc { max-width: 760px; margin: 0 auto; padding: 64px 40px 112px; }
 .doc.wide { max-width: 1180px; }
 .doc .page-header { margin: 0; }
-.doc .page-header h1 { font-size: 40px; font-weight: 700; font-stretch: 75%; line-height: 1; margin: 0 0 12px; }
+.doc .page-header h1 { font-size: 40px; font-weight: 700; font-stretch: 75%; line-height: 1; margin: 0 0 16px; }
 .doc .page-header .sub { font-size: 17px; line-height: 1.5; color: var(--t2); max-width: 60ch; margin: 0; }
-.doc h2 { font-size: 22px; font-weight: 600; line-height: 1.25; margin: 0 0 20px; }
-.doc h3 { font-size: 17px; font-weight: 600; margin: 0 0 6px; }
+.doc h2 { font-size: 22px; font-weight: 600; line-height: 1.25; margin: 0 0 28px; }
+.doc h3 { font-size: 17px; font-weight: 600; margin: 0 0 8px; }
 .doc p, .doc li, .doc dd, .doc dt { font-size: 15px; line-height: 1.6; }
-.doc p { margin: 0 0 12px; max-width: 68ch; }
+.doc p { margin: 0 0 16px; max-width: 68ch; }
 .doc a { color: var(--t1); text-underline-offset: 3px; text-decoration-color: var(--t3); }
 @media (hover: hover) { .doc a:hover { text-decoration-color: var(--t1); } }
 .doc .muted { color: var(--t2); }
-.doc-note { color: var(--t2); background: var(--s1); padding: 12px 16px; margin: 28px 0 0 !important; }
-.doc-sec { margin-top: 56px; padding-top: 32px; border-top: 1px solid var(--rule); }
-.doc .state { margin-top: 32px; }
+.doc-note { color: var(--t2); background: var(--s1); padding: 16px 20px; margin: 32px 0 0 !important; }
+.doc-sec { margin-top: 64px; padding-top: 64px; border-top: 1px solid var(--rule); }
+.doc .state { margin-top: 40px; }
 @media (max-width: 699px) {
   .doc { padding: 28px 16px 56px; }
   .doc .page-header h1 { font-size: 32px; }
@@ -112,21 +126,48 @@ main:has(> .doc) { padding: 0; max-width: none; }
   .detail-row td { padding-left: 12px !important; }
 }
 
-/* Method (§7.4): one 68-character column */
-.doc.method { font-size: 15px; max-width: calc(68ch + 64px); }
-.method .steps { margin: 0; padding-left: 22px; }
-.method .steps li { margin-bottom: 10px; padding-left: 4px; }
-.method .steps li::marker { font-weight: 600; font-stretch: 75%; color: var(--t2); }
-.rules, .facts { margin: 0; }
-.rules > div, .facts > div { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-top: 1px solid var(--rule); }
-.rules > div:first-child, .facts > div:first-child { border-top: 0; padding-top: 0; }
+/* Method (§7.4): an "On this page" list beside the text, so the page reads as sections, not one long column.
+   Sections are spaced evenly (64 px above and below each hairline); each finding's number sits beside its words. */
+.doc.method { font-size: 15px; max-width: calc(1120px + 64px); }
+.method-body { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 72px; align-items: start; }
+.toc { position: sticky; top: 40px; grid-column: 1; }
+.method-main { grid-column: 2; }
+.method .page-header { margin-bottom: 64px; }
+.doc .toc-h { font-size: 13px; font-weight: 600; color: var(--t3); margin: 0 0 12px; }
+.toc ol { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--rule); }
+.doc .toc li { font-size: 14px; line-height: 1.4; margin: 0; }
+.toc a { display: block; padding: 8px 0 8px 16px; margin-left: -1px; border-left: 2px solid transparent; color: var(--t2); text-decoration: none; transition: color 150ms ease, border-color 150ms ease; }
+@media (hover: hover) { .toc a:hover { color: var(--t1); } }
+.toc a[aria-current] { color: var(--t1); border-left-color: var(--t1); }
+.method-main { min-width: 0; max-width: 848px; }
+.method-main > section { padding: 64px 0; border-top: 1px solid var(--rule); scroll-margin-top: 24px; }
+.method-main > section:first-of-type { padding-top: 0; border-top: 0; }
+.method-main > section:last-child { padding-bottom: 0; }
+.method h2 { margin-bottom: 32px; }
+.method h2:focus { outline: none; }
+.method h2:focus-visible { outline: 2px solid var(--t1); outline-offset: 4px; }
+.method .sec-link { margin: 32px 0 0; }
+.method .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 28px; }
+.doc .steps li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 16px; }
+.step-n { font-size: 22px; font-weight: 700; line-height: 1.1; color: var(--t3); }
+.method .steps h3 { margin: 0 0 4px; }
+.method .steps p { margin: 0; }
+.rules { margin: 0; }
+.rules > div { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 24px; padding: 24px 0; border-top: 1px solid var(--rule); }
+.rules > div:first-child { border-top: 0; padding-top: 0; }
 .rules dd, .facts dd { margin: 0; }
-.facts dt { color: var(--t2); font-weight: 500; }
-.mfind { padding: 24px 0; border-top: 1px solid var(--rule); }
-.mfind:first-of-type { border-top: 0; padding-top: 4px; }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 48px; margin: 0; }
+.facts > div { border-top: 1px solid var(--rule); padding-top: 16px; }
+.doc .facts dt { font-size: 13px; font-weight: 500; color: var(--t2); margin-bottom: 6px; }
+.doc .facts dd { font-size: 16px; line-height: 1.5; }
+.mfind { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 48px; padding: 32px 0; border-top: 1px solid var(--rule); }
+.mfind:first-of-type { border-top: 0; padding-top: 0; }
+.mfind:last-child { padding-bottom: 0; }
 .mfind p:last-child { margin-bottom: 0; }
-.mval { margin: 4px 0 8px !important; }
-.mval b { font-size: 26px; font-weight: 700; }
+.mfind:not(:has(.mfind-fig)) { grid-template-columns: minmax(0, 1fr); }
+.mval { margin: 0 0 8px !important; }
+.mval b { display: block; font-size: 28px; font-weight: 700; line-height: 1.1; }
+.mval span { display: block; font-size: 13px; margin-top: 4px; }
 .ivbar { display: block; max-width: 100%; height: auto; margin: 4px 0 12px; overflow: visible; }
 .iv-axis { stroke: var(--s3); stroke-width: 2; }
 .iv-zero { stroke: var(--t3); stroke-width: 1.5; }
@@ -134,10 +175,22 @@ main:has(> .doc) { padding: 0; max-width: none; }
 .iv-pt { fill: var(--t1); stroke: var(--bg); stroke-width: 2; }
 .iv-bar { stroke: var(--t2); stroke-width: 1.5; stroke-dasharray: 3 3; }
 .iv-tick { font-size: 12px; font-weight: 500; fill: var(--t2); }
-.method .pair { max-width: 360px; margin: 4px 0 14px; }
+.method .pair { max-width: 280px; margin: 4px 0 0; }
 .lims { margin: 0; padding-left: 20px; }
-.lims li { margin-bottom: 10px; }
-@media (max-width: 699px) { .rules > div, .facts > div { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
+.doc .lims li { margin-bottom: 16px; padding-left: 4px; max-width: 68ch; }
+.doc .lims li:last-child { margin-bottom: 0; }
+@media (max-width: 1099px) {
+  .method-body { grid-template-columns: minmax(0, 1fr); }
+  .method-main { grid-column: 1; }
+  .method .page-header { margin-bottom: 48px; }
+  .toc { display: none; }
+}
+@media (max-width: 699px) {
+  .rules > div, .facts, .mfind { grid-template-columns: minmax(0, 1fr); }
+  .rules > div { gap: 8px; }
+  .mfind { gap: 16px; }
+  .method-main > section { padding: 48px 0; }
+}
 .chart-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .doc .chart-legend { font-size: 13px; font-weight: 500; color: var(--t2); gap: 6px 18px; margin-top: 12px; }
 .tr-narrow { display: none; }

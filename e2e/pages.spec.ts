@@ -84,15 +84,20 @@ test('track: expand a match', async ({ page }) => {
   await expect(row.locator('.res').first()).toHaveText(/^(hit|miss)$/);
 });
 
-test('method: one column with interval bars', async ({ page }) => {
+test('method: side list beside a readable column, with interval bars', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto('/methodology');
   await expect(page.getByRole('heading', { name: 'Tested and dropped' })).toBeVisible();
-  const w = await page.locator('.doc.method').evaluate((el) => {
-    const cs = getComputedStyle(el);
-    return el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  });
-  const ch = await page.locator('.doc.method').evaluate((el) => { const s = document.createElement('span'); s.style.width = '68ch'; s.style.display = 'block'; el.appendChild(s); const v = s.getBoundingClientRect().width; s.remove(); return v; });
-  expect(w).toBeLessThanOrEqual(ch + 1);
+  const toc = page.getByRole('navigation', { name: 'On this page' });
+  await expect(toc.getByRole('link')).toHaveCount(6);
+  // paragraphs stay a readable length even though the page is wide
+  const widest = await page.locator('.method-main p').evaluateAll((ps) => Math.max(...ps.map((p) => p.getBoundingClientRect().width)));
+  const ch = await page.locator('.method-main').evaluate((el) => { const s = document.createElement('span'); s.style.width = '68ch'; s.style.display = 'block'; el.appendChild(s); const v = s.getBoundingClientRect().width; s.remove(); return v; });
+  expect(widest).toBeLessThanOrEqual(ch + 1);
+  // the side list jumps to a section, moves focus there and marks it current
+  await toc.getByRole('link', { name: 'The data behind it' }).click();
+  await expect(page.locator('#data-h')).toBeFocused();
+  await expect(toc.getByRole('link', { name: 'The data behind it' })).toHaveAttribute('aria-current', 'location');
   // every finding or dropped idea with numbers has exactly one interval bar: 2 tested gains + 1 dropped in the demo data
   await expect(page.locator('svg.ivbar')).toHaveCount(3);
   await expect(page.locator('svg.ivbar').first()).toHaveAttribute('aria-label', /^3\.2 points, 95% range 2\.7 to 3\.7/);
@@ -117,7 +122,7 @@ test('report: print layout', async ({ page }) => {
     // every spot shows its round count, and it matches the spot's label
     const marks = await s.locator('.rm').evaluateAll((els) => els.map((e) => [e.getAttribute('aria-label'), e.textContent]));
     expect(marks.length).toBeGreaterThan(0);
-    for (const [label, n] of marks) expect(label).toMatch(new RegExp(`, ${n} rounds$`));
+    for (const [label, n] of marks) expect(label).toMatch(new RegExp(`, ${n} rounds?$`));
   }
   // habit marks print as a black outline with a hatched fill
   const habit = page.locator('.rm.habit').first();

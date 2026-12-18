@@ -9,7 +9,7 @@ The Vite dev/preview server serves STL_OUT_DIR/data at /local/. Nothing here is 
 Scope: VCT Americas 2025 (Kickoff, Stage 1, Stage 2). Home team = Cloud9. Opponents = every other team in scope.
 Run:  python scripts/ingest.py            (needs: pip install zstandard)
 """
-import bisect, csv, json, math, os, sys, time, collections, hashlib
+import bisect, csv, json, math, os, re, sys, time, collections, hashlib
 from datetime import datetime
 from pathlib import Path
 
@@ -124,6 +124,9 @@ team_names = {}
 for g in games_meta.values():
     team_names[g['team1_id']] = NAME_FIX.get(g['team1_name'], g['team1_name'])
     team_names[g['team2_id']] = NAME_FIX.get(g['team2_name'], g['team2_name'])
+# GRID numbers repeated team names ("MIBR (1)"); drop the number when no other team in scope has that name
+_bases = collections.Counter(re.sub(r' \(\d+\)$', '', n) for n in team_names.values())
+team_names = {t: (b if _bases[b] == 1 else n) for t, n in team_names.items() for b in [re.sub(r' \(\d+\)$', '', n)]}
 print(f'scope: {len(series)} series, {len(games_meta)} games, {len(team_names)} teams  ({time.time()-t0:.1f}s)')
 
 # --------------------------------------------------------------------------- stage A: rounds from the feed
@@ -731,6 +734,6 @@ meth['dataFacts'] = [
     {'label': 'Position sampling', 'value': 'VCT Americas 2025 positions are recorded once per second, so casts are approximate'},
     {'label': 'Not in the data', 'value': 'Where utility lands, player roles (IGL, entry), site names and buy events'},
 ]
-meth['labelRules'][0]['rule'] = 'Rule used in this build: enough rounds (8 with 5+ games on the map, 12 with 3-4 games), at least 10 points above the league share and at least 1.4 times the league share. Real thresholds come from the estimates owner.'
+meth['labelRules'][0]['rule'] = 'Rule used in this build: enough rounds (8 with 5+ games on the map, 12 with 3-4 games), at least 10 points above the league share and at least 1.4 times the league share.'
 (DATA_OUT / 'methodology.json').write_text(json.dumps(meth, separators=(',', ':')), encoding='utf-8')
 print(f'done in {time.time()-t0:.0f}s -> {DATA_OUT}')

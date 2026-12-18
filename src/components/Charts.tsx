@@ -34,10 +34,10 @@ export function GroupedBars({ title, rows, series, orientation = 'horizontal', m
   const fracs = integer ? Array.from({ length: m + 1 }, (_, i) => i / m) : [0, 0.25, 0.5, 0.75, 1];
   const summary = `${title}. ${rows.map((r) => `${r.label}: ${r.values.map((v, i) => `${series[i].name} ${format(v)}`).join(', ')}`).join('; ')}`;
   if (orientation === 'horizontal') {
-    const barH = 11;
-    const gap = 3;
-    const rowH = series.length * (barH + 1) + gap * 2 + 4;
-    const left = 190;
+    const barH = 12;
+    const gap = 6; // above and below each group, so groups read apart
+    const rowH = series.length * (barH + 2) + gap * 2;
+    const left = 96;
     const W = 640;
     const H = rows.length * rowH + 26;
     return (
@@ -55,8 +55,8 @@ export function GroupedBars({ title, rows, series, orientation = 'horizontal', m
               <text x={left - 8} y={rowH / 2 + 2} textAnchor="end" className="rowlabel">{r.label}</text>
               {r.values.map((v, k) => (
                 <g key={k}>
-                  <rect x={left} y={k * (barH + 1)} width={Math.max(0, (v / m) * (W - left - 50))} height={barH} fill={series[k].color} rx="2" />
-                  <text x={left + (v / m) * (W - left - 50) + 4} y={k * (barH + 1) + barH - 2} className="val">{format(v)}</text>
+                  <rect x={left} y={k * (barH + 2)} width={Math.max(0, (v / m) * (W - left - 50))} height={barH} fill={series[k].color} rx="2" />
+                  <text x={left + (v / m) * (W - left - 50) + 4} y={k * (barH + 2) + barH - 2} className="val">{format(v)}</text>
                 </g>
               ))}
             </g>
@@ -120,7 +120,7 @@ export interface ScatterPoint {
  */
 export function Scatter({ title, points, tolerance, domain }: { title: string; points: ScatterPoint[]; tolerance: number; domain: number }) {
   const P = 340; // plot side
-  const l = 48, t = 12, r = 14, b = 46;
+  const l = 64, t = 12, r = 20, b = 56;
   const W = l + P + r, H = t + P + b;
   const m = domain;
   const px = (v: number) => l + (v / m) * P;
@@ -137,8 +137,10 @@ export function Scatter({ title, points, tolerance, domain }: { title: string; p
           <g key={v}>
             <line x1={l} x2={l + P} y1={py(v)} y2={py(v)} className="grid" />
             <line x1={px(v)} x2={px(v)} y1={t} y2={t + P} className="grid" />
-            <text x={l - 8} y={py(v) + 4} textAnchor="end" className="axis">{Math.round(v * 100)}%</text>
-            <text x={px(v)} y={t + P + 18} textAnchor="middle" className="axis">{Math.round(v * 100)}%</text>
+            {Math.round(v * 10) % 2 === 0 && <>{/* label every other line: ten labels on 340 px ran together */}
+              <text x={l - 10} y={py(v) + 4} textAnchor="end" className="axis">{Math.round(v * 100)}%</text>
+              <text x={px(v)} y={t + P + 20} textAnchor="middle" className="axis">{Math.round(v * 100)}%</text>
+            </>}
           </g>
         ))}
         <polygon points={band} className="sc-band" />
@@ -150,7 +152,7 @@ export function Scatter({ title, points, tolerance, domain }: { title: string; p
           </g>
         ))}
         <text x={l + P / 2} y={H - 6} textAnchor="middle" className="axis">Predicted share of rounds</text>
-        <text x={12} y={t + P / 2} transform={`rotate(-90 12 ${t + P / 2})`} textAnchor="middle" className="axis">Actual share</text>
+        <text x={14} y={t + P / 2} transform={`rotate(-90 14 ${t + P / 2})`} textAnchor="middle" className="axis">Actual share</text>
       </svg>
       <ChartLegend items={[
         { name: 'Hit', color: '', mark: <svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="var(--t1)" /></svg> },

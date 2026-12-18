@@ -12,6 +12,15 @@ export interface Filters {
 
 export const DEFAULT_FILTERS: Filters = { category: 'sentinel', time: [], player: 'all', agent: 'all', ability: 'all', use: 'all' };
 
+/** The utility the Before page opens on: Sentinel (the product's main read) when this side has any, otherwise the
+    utility with the most casts, so the page never opens on an empty map. */
+export function defaultCategory(spots: Spot[], side: Side): Category {
+  const n = { sentinel: 0, recon: 0, smoke: 0, mollie: 0, flash: 0 } as Record<Category, number>;
+  for (const s of spots) if (s.side === side) n[s.category] += s.casts.length;
+  if (n.sentinel > 0) return 'sentinel';
+  return (Object.keys(n) as Category[]).reduce((best, c) => (n[c] > n[best] ? c : best), 'sentinel');
+}
+
 export type Roster = { name: string; agent: string }[];
 
 export interface FilteredSpot {

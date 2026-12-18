@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import type { ScoutingFile, Side } from '../types';
 import { useForcedEmpty, useIndex, useJson } from '../lib/data';
-import { DEFAULT_FILTERS, facetOptions, filterSpots, parseTimes, sortByImportance, type Filters } from '../lib/filters';
+import { defaultCategory, facetOptions, filterSpots, parseTimes, sortByImportance, type Filters } from '../lib/filters';
 import { fmtDate } from '../lib/format';
 import { useParamSetter } from '../lib/params';
 import { effectiveMap } from '../lib/maps';
@@ -31,15 +31,16 @@ export default function BeforeMatch() {
   const side = (params.get('side') as Side) ?? 'defence';
   const layer = (LAYERS.some((l) => l.id === params.get('view')) ? params.get('view') : 'them') as Layer;
   const selectedId = params.get('spot');
+  const { data, error, loading, retry } = useJson<ScoutingFile>(`scouting/${opp.id}_${map.id}.json`);
+  const defaultCat = data ? defaultCategory(data.spots, side) : 'sentinel';
   const filters: Filters = {
-    category: (params.get('cat') as Filters['category']) ?? DEFAULT_FILTERS.category,
+    category: (params.get('cat') as Filters['category']) ?? defaultCat,
     time: parseTimes(params.get('time')),
     player: params.get('player') ?? 'all',
     agent: params.get('agent') ?? 'all',
     ability: params.get('ability') ?? 'all',
     use: (params.get('use') as Filters['use']) ?? 'all',
   };
-  const { data, error, loading, retry } = useJson<ScoutingFile>(`scouting/${opp.id}_${map.id}.json`);
   const forcedEmpty = useForcedEmpty();
   const key = params.toString();
   const roster = data?.roster ?? [];
@@ -48,7 +49,7 @@ export default function BeforeMatch() {
   const selected = filtered.find((f) => f.spot.id === selectedId);
 
   const title = `How ${opp.name} plays ${map.name}`;
-  const active = filters.category !== 'sentinel' || filters.use !== 'all' || filters.time.length > 0 || filters.player !== 'all' || filters.agent !== 'all' || filters.ability !== 'all';
+  const active = filters.category !== defaultCat || filters.use !== 'all' || filters.time.length > 0 || filters.player !== 'all' || filters.agent !== 'all' || filters.ability !== 'all';
   const reset = () => set({ cat: undefined, use: undefined, time: undefined, player: undefined, agent: undefined, ability: undefined, spot: undefined });
 
   if (error) return <div className="board-msg"><h1 className="cond board-title">{title}</h1><ErrorBox message={error} onRetry={retry} /></div>;
@@ -74,7 +75,7 @@ export default function BeforeMatch() {
         </>
       }
       column={
-        <FiltersColumn facets={facets} filters={filters} side={side} active={active} onReset={reset}
+        <FiltersColumn facets={facets} filters={filters} side={side} defaultCat={defaultCat} active={active} onReset={reset}
           onSide={(s) => set({ side: s === 'defence' ? undefined : s, spot: undefined, player: undefined, agent: undefined, ability: undefined })}
           onChange={(patch) => set({ ...patch, spot: undefined })} />
       }
