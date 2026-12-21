@@ -183,6 +183,8 @@ describe('summariseTrack', () => {
     expect(s.total).toBe(t.matches.reduce((n, m) => n + m.findings.length, 0));
     expect(s.total).toBe(s.byLabel.habit.total + s.byLabel.standard.total + s.byLabel.too_few.total);
     for (const m of t.matches) for (const f of m.findings) expect(f.hit).toBe(Math.abs(f.actualShare - f.predictedShare) <= 0.1);
+    for (const m of t.matches) for (const f of m.findings) expect(f.leagueHit).toBe(Math.abs(f.actualShare - f.leagueShare) <= 0.1);
+    expect(s.leagueHits).toBe(t.matches.reduce((n, m) => n + m.findings.filter((f) => f.leagueHit).length, 0));
   });
 });
 

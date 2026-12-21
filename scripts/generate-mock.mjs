@@ -621,11 +621,12 @@ write('methodology.json', {
       const predicted = r2(0.15 + rnd() * 0.35);
       const good = label === 'too_few' ? rnd() < 0.4 : rnd() < 0.72;
       const actual = Math.max(0, r2(good ? predicted + (rnd() - 0.5) * 0.14 : predicted + (rnd() < 0.5 ? -1 : 1) * (0.13 + rnd() * 0.15)));
+      const leagueShare = r2(0.08 + ((i * 5 + k * 3) % 7) * 0.04); // no rnd(): keeps the seeded demo data unchanged
       findings.push({
         text: spotNames[(i * 3 + k) % spotNames.length], side: k % 2 ? 'attack' : 'defence', label,
-        predictedShare: predicted, actualShare: actual,
+        predictedShare: predicted, actualShare: actual, leagueShare,
         rounds: label === 'too_few' ? 3 + Math.floor(rnd() * 6) : 14 + Math.floor(rnd() * 60),
-        hit: Math.abs(actual - predicted) <= 0.1,
+        hit: Math.abs(actual - predicted) <= 0.1, leagueHit: Math.abs(actual - leagueShare) <= 0.1,
       });
     }
     return { id: `tr-${i + 1}`, opponent: opp, mapId, date: `2026-${String(8 + Math.floor(i / 3)).padStart(2, '0')}-${String(3 + i * 3).padStart(2, '0')}`, findings };

@@ -698,8 +698,11 @@ for (s, g) in c9_games:
                 hit_rounds.add(c['r'])
         actual = len(hit_rounds) / max(1, tot[sp['side']])
         pred = sp['rounds'] / max(1, sp['totalRounds'])
+        # lazy baseline: guess the league share for the same spot, scored with the same rule
+        lg = sp['leagueShare']
         finds.append({'text': f"{sp['name']} ({CAT_NAME[sp['cat']].lower()})", 'side': sp['side'], 'label': sp['label'],
-                      'predictedShare': r2(pred), 'actualShare': r2(actual), 'rounds': sp['rounds'], 'hit': abs(actual - pred) <= 0.10})
+                      'predictedShare': r2(pred), 'actualShare': r2(actual), 'leagueShare': r2(lg), 'rounds': sp['rounds'],
+                      'hit': abs(actual - pred) <= 0.10, 'leagueHit': abs(actual - lg) <= 0.10})
     track_matches.append({'id': f"tr-{s['series_id']}-{g['game_number']}", 'opponent': team_names[opp], 'mapId': m, 'date': dstr(gid), 'findings': finds})
 track_matches.sort(key=lambda x: x['date'], reverse=True)
 (DATA_OUT / 'trackrecord.json').write_text(json.dumps({

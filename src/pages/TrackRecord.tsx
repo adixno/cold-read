@@ -11,11 +11,12 @@ import { Empty, ErrorBox, LabelBadge, Loading, PageHeader } from '../components/
 const TOLERANCE = 0.1;
 
 /** Two short bars, predicted above actual, on the scatter's scale (design doc §7.3). The text carries the numbers. */
-function Pair({ predicted, actual, max }: { predicted: number; actual: number; max: number }) {
+function Pair({ predicted, actual, league, max }: { predicted: number; actual: number; league: number; max: number }) {
   return (
     <span className="pair">
       <span className="pair-row"><span className="pair-k">Predicted</span><span className="pair-bar" aria-hidden="true"><i className="pred" style={{ width: `${(predicted / max) * 100}%` }} /></span><span className="pair-v cond">{pct(predicted)}</span></span>
       <span className="pair-row"><span className="pair-k">Actual</span><span className="pair-bar" aria-hidden="true"><i className="act" style={{ width: `${(actual / max) * 100}%` }} /></span><span className="pair-v cond">{pct(actual)}</span></span>
+      <span className="pair-row"><span className="pair-k">League</span><span className="pair-bar" aria-hidden="true"><i className="lg" style={{ width: `${(league / max) * 100}%` }} /></span><span className="pair-v cond">{pct(league)}</span></span>
     </span>
   );
 }
@@ -43,8 +44,8 @@ function MatchRows({ m, mapName, max }: { m: TrackMatch; mapName: string; max: n
           <ul className="preds">
             {m.findings.map((f) => (
               <li key={f.text + f.side}>
-                <span className="pred-what">{f.text}<span className="pred-sub">{f.side === 'defence' ? 'Defence' : 'Attack'} · {plural(f.rounds, 'round')} · <LabelBadge label={f.label} showCount={false} /></span></span>
-                <Pair predicted={f.predictedShare} actual={f.actualShare} max={max} />
+                <span className="pred-what">{f.text}<span className="pred-sub">{f.side === 'defence' ? 'Defence' : 'Attack'} · {plural(f.rounds, 'round')} · <LabelBadge label={f.label} showCount={false} /></span><span className="pred-sub">League guess: {f.leagueHit ? 'hit' : 'miss'}</span></span>
+                <Pair predicted={f.predictedShare} actual={f.actualShare} league={f.leagueShare} max={max} />
                 <span className={`res ${f.hit ? 'hit' : 'miss'}`}>{f.hit ? 'hit' : 'miss'}</span>
               </li>
             ))}
@@ -76,7 +77,7 @@ export default function TrackRecord() {
       {data && forcedEmpty && <Empty title="No track record yet" body="Predictions appear here once a past match has been scored." />}
       {data && sum && !forcedEmpty && (
         <>
-          <p className="tr-sum"><b className="cond">{sum.hits} of {sum.total}</b> predictions held up across {data.matches.length} matches. <span className="muted">{data.hitRule}</span></p>
+          <p className="tr-sum"><b className="cond">{sum.hits} of {sum.total}</b> predictions held up across {plural(data.matches.length, 'match', 'matches')}. Guessing the league average for the same spots held up <b className="cond">{sum.leagueHits} of {sum.total}</b>. <span className="muted">{data.hitRule} The league guess is scored the same way.</span></p>
           <div className="tr-grid">
             <section aria-labelledby="tr-matches">
               <h2 id="tr-matches">Matches</h2>

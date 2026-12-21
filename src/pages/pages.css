@@ -108,6 +108,8 @@ main:has(> .doc) { padding: 0; max-width: none; }
 .pair-bar i { display: block; height: 100%; }
 .pair-bar .pred { background: var(--t3); }
 .pair-bar .act { background: var(--t1); }
+/* league guess: dashed so it reads apart from predicted without a new colour */
+.pair-bar .lg { background: repeating-linear-gradient(90deg, var(--t3) 0 3px, transparent 3px 6px); }
 .pair-v { font-size: 14px; font-weight: 600; text-align: right; }
 .preds .res { font-size: 14px; font-weight: 600; text-align: right; }
 .preds .res.hit { color: var(--t1); }

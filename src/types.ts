@@ -279,8 +279,11 @@ export interface TrackFinding {
   label: Label;
   predictedShare: number;
   actualShare: number;
+  /** Lazy baseline: the league's share for the same spot, scored with the same rule. */
+  leagueShare: number;
   rounds: number;
   hit: boolean;
+  leagueHit: boolean;
 }
 
 export interface TrackMatch {

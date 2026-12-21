@@ -14,8 +14,10 @@
      "label": "habit",
      "predictedShare": 0.31,
      "actualShare": 0.33,
+     "leagueShare": 0.08,
      "rounds": 51,
-     "hit": true
+     "hit": true,
+     "leagueHit": false
     },
     {
      "text": "B entry (sentinel)",
@@ -23,8 +25,10 @@
      "label": "standard",
      "predictedShare": 0.2,
      "actualShare": 0.23,
+     "leagueShare": 0.2,
      "rounds": 62,
-     "hit": true
+     "hit": true,
+     "leagueHit": true
     },
     {
      "text": "A corner (sentinel)",
@@ -32,8 +36,10 @@
      "label": "too_few",
      "predictedShare": 0.25,
      "actualShare": 0.19,
+     "leagueShare": 0.32,
      "rounds": 6,
-     "hit": true
+     "hit": true,
+     "leagueHit": false
     },
     {
      "text": "A back (sentinel)",
@@ -41,8 +47,10 @@
      "label": "habit",
      "predictedShare": 0.29,
      "actualShare": 0.25,
+     "leagueShare": 0.16,
      "rounds": 33,
-     "hit": true
+     "hit": true,
+     "leagueHit": true
     }
    ]
   },
@@ -58,8 +66,10 @@
      "label": "standard",
      "predictedShare": 0.29,
      "actualShare": 0.42,
+     "leagueShare": 0.28,
      "rounds": 26,
-     "hit": false
+     "hit": false,
+     "leagueHit": false
     },
     {
      "text": "B lane recon",
@@ -67,8 +77,10 @@
      "label": "too_few",
      "predictedShare": 0.25,
      "actualShare": 0.52,
+     "leagueShare": 0.12,
      "rounds": 7,
-     "hit": false
+     "hit": false,
+     "leagueHit": false
     },
     {
      "text": "C entry smoke",
@@ -76,8 +88,10 @@
      "label": "habit",
      "predictedShare": 0.25,
      "actualShare": 0.24,
+     "leagueShare": 0.24,
      "rounds": 31,
-     "hit": true
+     "hit": true,
+     "leagueHit": true
     },
     {
      "text": "A entry flash",
@@ -85,8 +99,10 @@
      "label": "habit",
      "predictedShare": 0.38,
      "actualShare": 0.11,
+     "leagueShare": 0.08,
      "rounds": 18,
-     "hit": false
+     "hit": false,
+     "leagueHit": true
     }
    ]
   },
@@ -102,8 +118,10 @@
      "label": "too_few",
      "predictedShare": 0.16,
      "actualShare": 0.2,
+     "leagueShare": 0.2,
      "rounds": 7,
-     "hit": true
+     "hit": true,
+     "leagueHit": true
     },
     {
      "text": "B site molly",
@@ -111,8 +129,10 @@
      "label": "habit",
      "predictedShare": 0.29,
      "actualShare": 0.51,
+     "leagueShare": 0.32,
      "rounds": 35,
-     "hit": false
+     "hit": false,
+     "leagueHit": false
     },
     {
      "text": "C lane (sentinel)",
@@ -120,8 +140,10 @@
      "label": "habit",
      "predictedShare": 0.16,
      "actualShare": 0,
+     "leagueShare": 0.16,
      "rounds": 63,
-     "hit": false
+     "hit": false,
+     "leagueHit": false
     },
     {
      "text": "B entry (sentinel)",
@@ -129,8 +151,10 @@
      "label": "standard",
      "predictedShare": 0.25,
      "actualShare": 0.2,
+     "leagueShare": 0.28,
      "rounds": 72,
-     "hit": true
+     "hit": true,
+     "leagueHit": true
     }
    ]
   },
@@ -146,8 +170,10 @@
      "label": "habit",
      "predictedShare": 0.36,
      "actualShare": 0.58,
+     "leagueShare": 0.12,
      "rounds": 41,
-     "hit": false
+     "hit": false,
+     "leagueHit": false
     },
     {
      "text": "A corner (sentinel)",
@@ -155,8 +181,10 @@
      "label": "habit",
      "predictedShare": 0.33,
      "actualShare": 0.55,
+     "leagueShare": 0.24,
      "rounds": 54,
-     "hit": false
+     "hit": false,
+     "leagueHit": false
     },
     {
      "text": "A back (sentinel)",
@@ -164,8 +192,10 @@
      "label": "standard",
      "predictedShare": 0.49,
      "actualShare": 0.42,
+     "leagueShare": 0.08,
      "rounds": 24,
-     "hit": true
+     "hit": true,
+     "leagueHit": false
     },
     {
      "text": "B lane recon",
@@ -173,8 +203,10 @@
      "label": "too_few",
      "predictedShare": 0.18,
      "actualShare": 0.34,
+     "leagueShare": 0.2,
      "rounds": 4,
-     "hit": false
+     "hit": false,
+     "leagueHit": false
     }
    ]
   },
@@ -190,8 +222,10 @@
      "label": "habit",
      "predictedShare": 0.32,
      "actualShare": 0.29,
+     "leagueShare": 0.32,
      "rounds": 70,
-     "hit": true
+     "hit": true,
+     "leagueHit": true
     },
     {
      "text": "C entry smoke",
@@ -199,8 +233,10 @@
      "label": "standard",
      "predictedShare": 0.46,
      "actualShare": 0.53,
+     "leagueShare": 0.16,
      "rounds": 51,
-     "hit": true
+     "hit": true,
+     "leagueHit": false
     },
     {
      "text": "A entry flash",
@@ -208,8 +244,10 @@
      "label": "too_few",
      "predictedShare": 0.46,
      "actualShare": 0.47,
+     "leagueShare": 0.28,
      "rounds": 6,
-     "hit": true
+     "hit": true,
+     "leagueHit": false
     },
     {
      "text": "B site molly",
@@ -217,8 +255,10 @@
      "label": "habit",
      "predictedShare": 0.16,
      "actualShare": 0.43,
+     "leagueShare": 0.12,
      "rounds": 61,
-     "hit": false
+     "hit": false,
+     "leagueHit": false
     }
    ]
   },
@@ -234,8 +274,10 @@
      "label": "standard",
      "predictedShare": 0.16,
      "actualShare": 0.36,
+     "leagueShare": 0.24,
      "rounds": 41,
-     "hit": false
+     "hit": false,
+     "leagueHit": false
     },
     {
      "text": "C lane (sentinel)",
@@ -243,8 +285,10 @@
      "label": "too_few",
      "predictedShare": 0.15,
      "actualShare": 0.2,
+     "leagueShare": 0.08,
      "rounds": 8,
-     "hit": true
+     "hit": true,
+     "leagueHit": false
     },
     {
      "text": "B entry (sentinel)",
@@ -252,8 +296,10 @@
      "label": "habit",
      "predictedShare": 0.34,
      "actualShare": 0.28,
+     "leagueShare": 0.2,
      "rounds": 43,
-     "hit": true
+     "hit": true,
+     "leagueHit": true
     },
     {
      "text": "A corner (sentinel)",
@@ -261,8 +307,10 @@
      "label": "habit",
      "predictedShare": 0.5,
      "actualShare": 0.32,
+     "leagueShare": 0.32,
      "rounds": 56,
-     "hit": false
+     "hit": false,
+     "leagueHit": true
     }
    ]
   },
@@ -278,8 +326,10 @@
      "label": "too_few",
      "predictedShare": 0.45,
      "actualShare": 0.46,
+     "leagueShare": 0.16,
      "rounds": 8,
-     "hit": true
+     "hit": true,
+     "leagueHit": false
     },
     {
      "text": "A back (sentinel)",
@@ -287,8 +337,10 @@
      "label": "habit",
      "predictedShare": 0.17,
      "actualShare": 0.12,
+     "leagueShare": 0.28,
      "rounds": 51,
-     "hit": true
+     "hit": true,
+     "leagueHit": false
     },
     {
      "text": "B lane recon",
@@ -296,8 +348,10 @@
      "label": "habit",
      "predictedShare": 0.36,
      "actualShare": 0.32,
+     "leagueShare": 0.12,
      "rounds": 33,
-     "hit": true
+     "hit": true,
+     "leagueHit": false
     },
     {
      "text": "C entry smoke",
@@ -305,8 +359,10 @@
      "label": "standard",
      "predictedShare": 0.21,
      "actualShare": 0.07,
+     "leagueShare": 0.24,
      "rounds": 37,
-     "hit": false
+     "hit": false,
+     "leagueHit": false
     }
    ]
   },
@@ -322,8 +378,10 @@
      "label": "habit",
      "predictedShare": 0.28,
      "actualShare": 0.51,
+     "leagueShare": 0.08,
      "rounds": 58,
-     "hit": false
+     "hit": false,
+     "leagueHit": false
     },
     {
      "text": "A entry flash",
@@ -331,8 +389,10 @@
      "label": "habit",
      "predictedShare": 0.28,
      "actualShare": 0.28,
+     "leagueShare": 0.2,
      "rounds": 27,
-     "hit": true
+     "hit": true,
+     "leagueHit": true
     },
     {
      "text": "B site molly",
@@ -340,8 +400,10 @@
      "label": "standard",
      "predictedShare": 0.17,
      "actualShare": 0.23,
+     "leagueShare": 0.32,
      "rounds": 22,
-     "hit": true
+     "hit": true,
+     "leagueHit": true
     },
     {
      "text": "C lane (sentinel)",
@@ -349,8 +411,10 @@
      "label": "too_few",
      "predictedShare": 0.44,
      "actualShare": 0.28,
+     "leagueShare": 0.16,
      "rounds": 4,
-     "hit": false
+     "hit": false,
+     "leagueHit": false
     }
    ]
   }
