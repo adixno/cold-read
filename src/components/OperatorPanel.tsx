@@ -62,7 +62,7 @@ export function OperatorPanel({ operator, map, maps }: { operator: Operator; map
         title="Share of rounds on the Operator"
         max={0.7}
         rows={metrics(a).map((m, i) => ({ label: m.label, values: [m.v, metrics(b)[i]!.v] }))}
-        series={[{ name: `${a.name} (${a.agent})`, color: '#0f6b66' }, { name: `${b.name} (${b.agent})`, color: '#d9772b' }]}
+        series={[{ name: `${a.name} (${a.agent})`, color: 'var(--t1)' }, { name: `${b.name} (${b.agent})`, color: 'var(--t3)' }]}
       />
       </details>}
 
