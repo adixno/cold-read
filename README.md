@@ -81,3 +81,7 @@ python3 -I scripts/map-floor.py
 ## Licence
 
 Code: MIT, see [LICENSE](LICENSE). Minimaps, callouts and agent icons come from valorant-api.com. Cold Read is not endorsed by Riot Games.
+
+## Credits
+
+Initial prototype and first version of `scripts/ingest.py` by Roshan (Roshan279), in the original repo this one continues from.
