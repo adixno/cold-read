@@ -1,6 +1,7 @@
 import './after.css';
 import type { PlayerRef } from '../types';
 import { abilityMix, type Finding } from '../lib/summary';
+import { Link } from 'react-router-dom';
 import { Portrait } from '../board/Portrait';
 
 export const RULE = 'Same setup or standing spot in 3 or more rounds of one half';
@@ -20,7 +21,7 @@ export function FindingList({ findings, players, selected, showAll, onSelect, on
   const who = (id: string) => players.find((p) => p.id === id);
   return (
     <div className="findings">
-      <p className="rule"><span className="mk" aria-hidden="true" />{RULE} <a className="learn" href={`${import.meta.env.BASE_URL}methodology`}>How is this counted?<span aria-hidden="true"> →</span></a></p>
+      <p className="rule"><span className="mk" aria-hidden="true" />{RULE} <Link className="learn" to="/methodology">How is this counted?<span aria-hidden="true"> →</span></Link></p>
       {findings.length === 0 && <p className="empty">{EMPTY}</p>}
       {shown.map((f, i) => {
         const p = who(f.player);

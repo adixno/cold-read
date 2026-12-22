@@ -72,3 +72,5 @@
 .to-detail { display: block; margin-top: 16px; color: var(--t2); font-size: 14px; text-underline-offset: 3px; }
 .to-detail:hover { color: var(--t1); }
 #spot-detail { scroll-margin-top: 16px; }
+
+@media (max-height: 500px) { .spotlist { max-height: none; } } /* the list was ~40 px tall in landscape */

@@ -3,9 +3,9 @@
 
 /* Home (§7.6): layout A from the 15 Dec mockups, with mockup C's round strip */
 main:has(> .homepage) { padding: 0; max-width: none; min-height: 0; } /* Home sizes itself to leave the footer in view */
-/* the map grows with the window height, as the boards do (520 px up to 860 px, leaving room for its caption, the top bar and the footer), and the page is that map plus a 560 px text column (704 = gap 64 + text 560 + padding 80): no empty half on wide screens, no gap in the middle */
-.homepage { --home-map: clamp(520px, calc(100svh - 400px), 860px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, var(--home-map)); gap: 64px; align-items: center; max-width: max(1180px, min(88vw, calc(var(--home-map) + 704px))); margin: 0 auto; padding: 56px 40px 64px; min-height: calc(100svh - 52px - 80px); }
-.homepage h1 { font-size: 48px; font-weight: 700; font-stretch: 75%; line-height: 1.05; letter-spacing: 0; margin: 0; max-width: 18ch; text-wrap: balance; } /* the house face, as every other page title */
+/* the map grows with the window height, as the boards do (460 px up to 860 px, so the round strip stays on the first screen at 768 px tall, leaving room for its caption, the top bar and the footer), and the page is that map plus a 560 px text column (704 = gap 64 + text 560 + padding 80): no empty half on wide screens, no gap in the middle */
+.homepage { --home-map: clamp(460px, calc(100svh - 400px), 860px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, var(--home-map)); gap: 64px; align-items: center; max-width: max(1180px, min(88vw, calc(var(--home-map) + 704px))); margin: 0 auto; padding: 56px 40px 64px; min-height: calc(100svh - 52px - 80px); }
+.homepage h1 { font-size: 48px; font-weight: 700; font-stretch: 75%; line-height: 1.05; margin: 0; max-width: 18ch; text-wrap: balance; } /* the house face, as every other page title */
 .home-acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 40px; }
 .home-acts .btn { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; font-size: 16px; font-weight: 600; border: 0; border-radius: 0; text-decoration: none; }
 .home-acts .btn:not(.primary) { background: var(--s2); color: var(--t1); }

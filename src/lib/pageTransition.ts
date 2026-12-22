@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
+import { pending, setTravel } from './entrance';
 
 export type Direction = 'forward' | 'back' | 'depth';
 
@@ -20,6 +21,8 @@ export function usePageTransitions(tabs: string[]) {
   const { pathname, hash } = useLocation();
   const navType = useNavigationType();
   const last = useRef<string | null>(null);
+  // the new page's entrance runs before this hook's effect (children first), so record the direction while drawing
+  if (last.current !== null && last.current !== pathname) setTravel(direction(last.current, pathname, tabs));
 
   useLayoutEffect(() => {
     const from = last.current;
@@ -32,7 +35,12 @@ export function usePageTransitions(tabs: string[]) {
 
     const dir = direction(from, pathname, tabs);
     const start = dir === 'forward' ? 'translateX(24px)' : dir === 'back' ? 'translateX(-24px)' : 'translateY(12px)';
-    main?.animate([{ opacity: 0, transform: start }, { opacity: 1, transform: 'none' }], { duration: dir === 'depth' ? 280 : 220, easing: EASE });
+    // a page's first visit plays its own entrance instead (lib/entrance.ts): one entrance per page, never two stacked
+    if (main && !pending(pathname)) {
+      main.style.overflowX = 'clip'; // the 24 px slide must not widen the page for its 260 ms (phones pan sideways)
+      const a = main.animate([{ opacity: 0, transform: start }, { opacity: 1, transform: 'none' }], { duration: 260, easing: EASE });
+      a.finished.finally(() => { main.style.overflowX = ''; });
+    }
 
     // underline: start it where the old tab is (FLIP), then let it settle under the new one
     const links = document.querySelectorAll<HTMLElement>('.topbar .tabs a.nav');
@@ -42,7 +50,7 @@ export function usePageTransitions(tabs: string[]) {
     const a = old.getBoundingClientRect(), b = now.getBoundingClientRect();
     line.animate(
       [{ transformOrigin: 'left', transform: `translateX(${a.left - b.left}px) scaleX(${a.width / b.width})` }, { transformOrigin: 'left', transform: 'none' }],
-      { duration: 240, easing: EASE },
+      { duration: 260, easing: EASE }, // the slide's length: page and underline move as one
     );
   }, [pathname, hash, navType, tabs]);
 }

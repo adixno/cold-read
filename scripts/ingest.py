@@ -330,6 +330,18 @@ for gid, g in rounds_by_game.items():
         for rr, side in team_rounds(gid, tid):
             league_team_rounds[(m, side, tid)] += 1
 
+# for backtests: each game's rounds per (side, team), and each map's games by start, so the league can be cut at a date
+side_rounds_by_game = {}
+league_games_by_map = collections.defaultdict(list)
+for gid, g in rounds_by_game.items():
+    if gid not in games_meta: continue
+    gm = games_meta[gid]
+    c = collections.Counter()
+    for tid in (gm['team1_id'], gm['team2_id']):
+        for rr, side in team_rounds(gid, tid): c[(side, tid)] += 1
+    side_rounds_by_game[gid] = c
+    league_games_by_map[g['map']].append((gstart[gid], gid))
+
 def label_rule(n_games):
     if n_games >= 5: return 8
     if n_games >= 3: return 12
@@ -337,15 +349,19 @@ def label_rule(n_games):
 
 RULE_GAP, RULE_RATIO = 10, 1.4
 
-def build_spots(team, m, gids, game_no):
-    """Cluster a team's casts (from gids) into spots, with league rows from every other team. game_no: gid -> g number."""
+def build_spots(team, m, gids, game_no, before=None):
+    """Cluster a team's casts (from gids) into spots, with league rows from every other team. game_no: gid -> g number.
+    before: for backtests, the league side uses only games that started before it too (no future data anywhere)."""
     spots = []
     n_games = len(gids)
     min_rounds = label_rule(n_games)
     total = {'attack': 0, 'defence': 0}
     for gid in gids:
         for _, side in team_rounds(gid, team): total[side] += 1
-    league_rounds = {s: sum(v for (mm, ss, tt), v in league_team_rounds.items() if mm == m and ss == s and tt != team) for s in ('attack', 'defence')}
+    if before is None:
+        league_rounds = {s: sum(v for (mm, ss, tt), v in league_team_rounds.items() if mm == m and ss == s and tt != team) for s in ('attack', 'defence')}
+    else:
+        league_rounds = {s: sum(v for s0, g0 in league_games_by_map[m] if s0 < before for (sd, t), v in side_rounds_by_game[g0].items() if sd == s and t != team) for s in ('attack', 'defence')}
     own = collections.defaultdict(list)
     for gid in gids:
         for cc in casts_by_game.get(gid, ()):
@@ -375,6 +391,7 @@ def build_spots(team, m, gids, game_no):
             rows = collections.defaultdict(set)
             for lc in league_grid[(m, cat, side)].near(cx, cy):
                 if lc['team'] == team: continue
+                if before is not None and gstart[lc['gid']] >= before: continue
                 rows[(lc['agent'], lc['ability'], lc['time'])].add((lc['gid'], lc['r'], lc['team']))
             # true league share = distinct league team-rounds with a cast in this spot; rows split it by agent/ability/time
             uniq = set().union(*rows.values()) if rows else set()
@@ -679,7 +696,7 @@ def prior_findings(opp, m, before_start):
     gids = [g for g in games_of_team.get((opp, m), []) if gstart[g] < before_start]
     if not gids: return None, gids
     gno = {gid: i + 1 for i, gid in enumerate(gids)}
-    spots, total, mr = build_spots(opp, m, gids, gno)
+    spots, total, mr = build_spots(opp, m, gids, gno, before=before_start)
     return spots, gids
 
 def score_game(gid, team):
@@ -717,22 +734,38 @@ for (s, g) in c9_games:
 per_game = []
 for gid, gm in games_meta.items():
     if gid not in rounds_by_game: continue
-    h = l = n = 0
     for team in (gm['team1_id'], gm['team2_id']):
         if team == HOME_ID: continue
-        for f in score_game(gid, team): h += f['hit']; l += f['leagueHit']; n += 1
-    if n: per_game.append((h, l, n))
-rng = random.Random(7)
-gaps = []
-for _ in range(2000):
-    draw = [per_game[rng.randrange(len(per_game))] for _ in per_game]
-    H, L, N = (sum(x[i] for x in draw) for i in range(3))
-    gaps.append((H - L) / N * 100)
-gaps.sort()
-H, L, N = (sum(x[i] for x in per_game) for i in range(3))
-all_teams = {'hits': H, 'leagueHits': L, 'total': N, 'games': len(per_game),
-             'gap': round((H - L) / N * 100, 1), 'gapLo': round(gaps[49], 1), 'gapHi': round(gaps[1949], 1)}
-print(f"track record, every team: {H}/{N} vs league {L}/{N}, gap {all_teams['gap']} [{all_teams['gapLo']}, {all_teams['gapHi']}] pts over {len(per_game)} games")
+        fs = score_game(gid, team)
+        if not fs: continue
+        per_game.append({'gid': gid, 'team': team, 'h': sum(f['hit'] for f in fs), 'l': sum(f['leagueHit'] for f in fs), 'n': len(fs),
+                         'e': sum(abs(f['actualShare'] - f['predictedShare']) for f in fs), 'le': sum(abs(f['actualShare'] - f['leagueShare']) for f in fs),
+                         'ha': sum(f['actualShare'] > f['leagueShare'] for f in fs if f['label'] == 'habit'), 'hn': sum(f['label'] == 'habit' for f in fs)})
+
+def gap_range(groups, draws=2000, seed=7):
+    """95% range of the hit-rate gap (points), resampling whole groups: findings in one group move together."""
+    rng = random.Random(seed)
+    out = []
+    for _ in range(draws):
+        pick = [groups[rng.randrange(len(groups))] for _ in groups]
+        H = sum(g['h'] for g in pick); L = sum(g['l'] for g in pick); N = sum(g['n'] for g in pick)
+        out.append((H - L) / N * 100)
+    out.sort()
+    return round(out[int(draws * 0.025) - 1], 1), round(out[int(draws * 0.975) - 1], 1)
+
+by_game = collections.defaultdict(lambda: collections.Counter())
+by_team = collections.defaultdict(lambda: collections.Counter())
+for r in per_game:
+    for k in ('h', 'l', 'n'): by_game[r['gid']][k] += r[k]; by_team[r['team']][k] += r[k]
+H = sum(r['h'] for r in per_game); L = sum(r['l'] for r in per_game); N = sum(r['n'] for r in per_game)
+g_lo, g_hi = gap_range(list(by_game.values()))
+t_lo, t_hi = gap_range(list(by_team.values()))
+all_teams = {'hits': H, 'leagueHits': L, 'total': N, 'games': len(by_game), 'teams': len(by_team),
+             'gap': round((H - L) / N * 100, 1), 'gapLo': g_lo, 'gapHi': g_hi, 'teamLo': t_lo, 'teamHi': t_hi,
+             'err': round(sum(r['e'] for r in per_game) / N * 100, 1), 'leagueErr': round(sum(r['le'] for r in per_game) / N * 100, 1),
+             'habitAbove': sum(r['ha'] for r in per_game), 'habits': sum(r['hn'] for r in per_game)}
+print(f"track record, every team: {H}/{N} vs league {L}/{N}, gap {all_teams['gap']} [{g_lo}, {g_hi}] by game, [{t_lo}, {t_hi}] by team ({all_teams['teams']} teams, {all_teams['games']} games); "
+      f"mean error {all_teams['err']} vs {all_teams['leagueErr']}; habits above league {all_teams['habitAbove']}/{all_teams['habits']}")
 track_matches.sort(key=lambda x: x['date'], reverse=True)
 (DATA_OUT / 'trackrecord.json').write_text(json.dumps({
     'howTested': 'For every game in VCT Americas 2025 we rebuilt each scouted team\'s habits from its games before that day only, then compared the predicted share of rounds with what the team actually did in that game. Misses are counted. Built from the local GRID data; not for redistribution.',

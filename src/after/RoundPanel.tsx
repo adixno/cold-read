@@ -28,7 +28,7 @@ export function RoundPanel({ match, round, events, current, playing, onToggle, f
           <span key={playing ? 'stop' : 'play'} className="swap-in">{playing ? 'Stop replay' : 'Replay round'}</span>
         </button>
       </div>
-      <ol className="events" ref={list} aria-live={playing ? 'off' : 'polite'}>
+      <ol className="events" ref={list} tabIndex={0} aria-label="Round events" aria-live={playing ? 'off' : 'polite'}>{/* scrolls: reachable by keyboard */}
         {events.map((e, k) => (
           <li key={k} className={k === current ? 'now' : undefined}><b className="cond">{clock(e.t)}</b><span>{e.text}</span></li>
         ))}

@@ -87,3 +87,8 @@
 .board-msg { padding: 32px; }
 .skeleton .sk-row { height: 28px; margin-bottom: 2px; background: var(--s1); }
 .skeleton .sk-finding { height: 64px; background: var(--s1); margin-bottom: 4px; }
+
+/* short windows (a phone turned sideways): size the map by width, not by the ~340 px of height */
+@media (max-height: 500px) { .board { --map: min(60vw, 420px); } .mapcanvas { max-width: none; } }
+/* round ladder at phone widths: each rung at least 24 px wide (WCAG 2.5.8) */
+@media (max-width: 699px) { .rung { min-width: 24px; } }

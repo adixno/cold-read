@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo } from 'react';
+import { arrive, GROW, join, land, wave } from '../lib/entrance';
 import { Link } from 'react-router-dom';
 import { CATEGORY_LABELS, type ScoutingFile, type Side } from '../types';
 import { useForcedEmpty, useIndex, useJson } from '../lib/data';
@@ -48,12 +49,46 @@ export default function BeforeMatch() {
     use: useParam === 'setup' || useParam === 'used' ? useParam : 'all',
   };
   const forcedEmpty = useForcedEmpty();
-  const key = params.toString();
   const roster = data?.roster ?? [];
-  const filtered = useMemo(() => (data && !forcedEmpty ? filterSpots(data.spots, side, filters, roster).sort(sortByImportance) : []), [data, forcedEmpty, side, key]); // eslint-disable-line react-hooks/exhaustive-deps
-  const facets = useMemo(() => (data ? facetOptions(data.spots, side, filters) : null), [data, side, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  // keyed on the filter values, not the whole URL: picking a spot (?spot=) does not re-filter and re-sort
+  const fkey = [filters.category, filters.time.join(','), filters.player, filters.agent, filters.ability, filters.use].join('|');
+  const filtered = useMemo(() => (data && !forcedEmpty ? filterSpots(data.spots, side, filters, roster).sort(sortByImportance) : []), [data, forcedEmpty, side, fkey]); // filters and roster are rebuilt each render; fkey and data stand for them
+  const facets = useMemo(() => (data ? facetOptions(data.spots, side, filters) : null), [data, side, fkey]);
   const selected = filtered.find((f) => f.spot.id === selectedId);
 
+  // Before's entrance (lib/entrance.ts), the first time Before is drawn in a visit: spots arrive in rank order, each
+  // "them" bar grows out of the league share to theirs (the gap that makes a habit opens as you watch), and each habit
+  // diamond lands on the map as its row arrives. The map fades in as the stage; filters stay still.
+  useLayoutEffect(() => {
+    if (!data || filtered.length === 0) return;
+    const play = join('/before');
+    if (!play) return;
+    play(document.querySelector('.board-head'), [{ opacity: 0, transform: arrive() }, { opacity: 1, transform: 'none' }], { duration: 560 });
+    play(document.querySelector('.board-map .mapcanvas'), [{ opacity: 0, transform: 'scale(1.015)' }, { opacity: 1, transform: 'none' }], { duration: 600 });
+    const rows = [...document.querySelectorAll<HTMLElement>('.spotlist .row')];
+    const at = wave(rows.length, 140, 95, 10, 45);
+    rows.forEach((row, i) => {
+      const fs = filtered.find((f) => f.spot.id === row.dataset.spot);
+      play(row, [{ opacity: 0, transform: 'translateX(-28px)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: at[i] });
+      if (fs && fs.share > 0) {
+        const from = Math.min(1, fs.leagueShare / fs.share);
+        // starts once the row has landed, slowly, so the bar is seen leaving the grey league bar
+        play(row.querySelector('.bar.them'), [{ transformOrigin: 'left center', transform: `scaleX(${from})` }, { transformOrigin: 'left center', transform: 'none' }], { duration: 1000, delay: at[i] + 450, easing: GROW });
+      }
+      const mark = document.querySelector(`.board-map .sm[data-spot="${row.dataset.spot}"]`);
+      if (mark?.classList.contains('habit')) {
+        play(mark, land('rotate(45deg)'), { duration: 620, delay: at[i] + 120, easing: 'linear' }); // keeps the diamond's rotation
+      } else {
+        play(mark, [{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: at[i] + 160 });
+      }
+    });
+  }, [!!data]); // once, when the data first arrives: the entrance is a one-time showcase
+
+  // on a phone the map sits below the list: bring it into view so the tap visibly does something
+  const pickSpot = (id: string) => {
+    set({ spot: id });
+    if (matchMedia('(max-width: 699px)').matches) requestAnimationFrame(() => document.querySelector('.board-map .mapcanvas')?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' }));
+  };
   const title = `How ${opp.name} plays ${map.name}`;
   const active = filters.category !== defaultCat || filters.use !== 'all' || filters.time.length > 0 || filters.player !== 'all' || filters.agent !== 'all' || filters.ability !== 'all';
   const reset = () => set({ cat: undefined, use: undefined, time: undefined, player: undefined, agent: undefined, ability: undefined, spot: undefined });
@@ -97,7 +132,7 @@ export default function BeforeMatch() {
           <div className="layer"><Segmented<Layer> value={layer} onChange={(v) => set({ view: v === 'them' ? undefined : v })} options={LAYERS} label="Map layer" /></div>
           {filtered.length === 0
             ? <div className="empty-spots"><p>{forcedEmpty ? 'No scouting data for this selection.' : 'No spots match these filters.'}</p>{active && <button type="button" className="btn" onClick={reset}>Reset filters</button>}</div>
-            : <SpotList spots={filtered} selectedId={selectedId} onSelect={(id) => set({ spot: id })} />}
+            : <SpotList spots={filtered} selectedId={selectedId} onSelect={pickSpot} />}
           {selected && <a className="to-detail" href="#spot-detail">Why “{LABELS[selected.spot.label].text}” for {selected.spot.name}: details below the board</a>}
           <p className="sr-only" role="status">{selected ? `${selected.spot.name}: ${LABELS[selected.spot.label].text}, ${plural(selected.rounds, 'round')}. Details below the board.` : ''}</p>
           <Link className="brief" to={`/report?opp=${opp.id}&map=${map.id}`}>Open printable brief</Link>

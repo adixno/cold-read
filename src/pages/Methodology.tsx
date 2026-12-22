@@ -1,5 +1,7 @@
 import './pages.css';
-import { useEffect, useState, type MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useState, type MouseEvent } from 'react';
+import { arrive, countText, GROW, join, wave, whenSeen } from '../lib/entrance';
+import { Count } from '../components/Count';
 import { useLocation } from 'react-router-dom';
 import type { MethodologyFile } from '../types';
 import { useForcedEmpty, useIndex, useJson } from '../lib/data';
@@ -60,9 +62,31 @@ export default function Methodology() {
   const max = data ? Math.max(1, Math.ceil(Math.max(...[...data.findings, ...data.dropped].flatMap((f) => (f.numbers ? [f.numbers.hi, f.numbers.bar ?? 0] : [0]))))) : 1;
   const ready = !!data && !forcedEmpty;
   const current = useCurrentSection(ready);
+  // Method's entrance (lib/entrance.ts): the title rises; then, the first time the tested findings scroll into view,
+  // each range grows out of zero, its dot travels to the estimate and the value counts up with it. Text stays still.
+  useLayoutEffect(() => {
+    if (!ready) return;
+    const play = join('/methodology');
+    play?.(document.querySelector('.method-main .page-header'), [{ opacity: 0, transform: arrive() }, { opacity: 1, transform: 'none' }], { duration: 560 });
+    return whenSeen(document.getElementById('findings'), 'findings', (run, onStart) => {
+      const figs = [...document.querySelectorAll<HTMLElement>('#findings .mfind')];
+      const at = wave(figs.length, 80, 200, 40, 100);
+      figs.forEach((fig, i) => {
+        const zero = fig.querySelector('.iv-zero'), x0 = Number(zero?.getAttribute('x1') ?? 0);
+        const pt = fig.querySelector('.iv-pt'), cx = Number(pt?.getAttribute('cx') ?? x0);
+        const origin = { transformBox: 'view-box', transformOrigin: `${x0}px 12px` } as Keyframe;
+        run(fig.querySelector('.iv-range'), [{ ...origin, transform: 'scaleX(0)' }, { ...origin, transform: 'none' }], { duration: 1000, delay: at[i], easing: GROW });
+        run(pt, [{ transform: `translateX(${x0 - cx}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 1000, delay: at[i], easing: GROW });
+        countText(run, fig.querySelector<HTMLElement>('.mval .count-run'), at[i], 1000, onStart);
+        fig.querySelectorAll('.pair i').forEach((bar) => run(bar, [{ transformOrigin: 'left center', transform: 'scaleX(0)' }, { transformOrigin: 'left center', transform: 'none' }], { duration: 900, delay: at[i] + 120, easing: GROW }));
+      });
+    });
+  }, [ready]);
   const { hash } = useLocation();
   useEffect(() => { // a link to a section (#track from the old Track record page) lands on it once the page has drawn
-    if (ready && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+    if (!ready || !hash) return;
+    document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+    document.getElementById(`${hash.slice(1)}-h`)?.focus({ preventScroll: true }); // a screen reader starts where the screen is
   }, [ready, hash]);
   const title = (id: string) => (id === 'labels' && index.demo ? 'What each label means (demo rules)' : SECTIONS.find((x) => x.id === id)!.title);
   const head = (id: string) => <h2 id={`${id}-h`} tabIndex={-1}>{title(id)}</h2>;
@@ -112,7 +136,7 @@ export default function Methodology() {
                     {f.id === 'reuse' && <p className="muted">{data.persistence.caveat}</p>}
                   </div>
                   <div className="mfind-fig">
-                    <p className="mval"><b className="cond">{f.value}</b>{f.interval && <span className="muted">{f.interval}</span>}</p>
+                    <p className="mval"><b className="cond"><Count text={f.value} /></b>{f.interval && <span className="muted">{f.interval}</span>}</p>
                     {f.numbers && <IntervalBar {...f.numbers} max={max} />}
                     {f.id === 'reuse' && (
                       <div className="pair">

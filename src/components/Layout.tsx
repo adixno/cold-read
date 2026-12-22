@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom';
 import { prefetchJson, setDataMode, useIndex } from '../lib/data';
-import { lastMatch } from '../pages/Home';
 import { fmtDate } from '../lib/format';
-import { effectiveMap } from '../lib/maps';
+import { effectiveMap, lastMatch } from '../lib/maps';
 import { HelpModal } from './Help';
 import { TeamLogo } from './TeamLogo';
 import { usePageTransitions } from '../lib/pageTransition';
@@ -20,9 +19,11 @@ const CARRY = ['opp', 'map', 'state'];
 /** Team-only tools (state switcher, data switch, QA guide link) show after visiting any page with ?dev=1, for the
     rest of the tab's session; ?dev=0 hides them again. Judges and coaches never see them. */
 function useDevTools(flag: string | null) {
-  if (flag === '1') sessionStorage.setItem('coldread-dev', '1');
-  if (flag === '0') sessionStorage.removeItem('coldread-dev');
-  return sessionStorage.getItem('coldread-dev') === '1';
+  useEffect(() => { // storage is written after drawing, not during it
+    if (flag === '1') sessionStorage.setItem('coldread-dev', '1');
+    if (flag === '0') sessionStorage.removeItem('coldread-dev');
+  }, [flag]);
+  return flag === '1' || (flag !== '0' && sessionStorage.getItem('coldread-dev') === '1');
 }
 
 const FOOTER_PAGES = [{ to: '/report', label: 'Scouting report' }, { to: '/demo', label: 'Demo guide' }];
@@ -35,7 +36,7 @@ export function pageTitle(pathname: string) {
 
 export function Layout() {
   const index = useIndex();
-  const { search, pathname } = useLocation();
+  const { pathname } = useLocation();
   const [params, setParams] = useSearchParams();
   const [help, setHelp] = useState(false);
   usePageTransitions(TABS);
@@ -43,7 +44,6 @@ export function Layout() {
   const carry = new URLSearchParams();
   for (const k of CARRY) if (params.get(k)) carry.set(k, params.get(k)!);
   const q = carry.toString() ? `?${carry}` : '';
-  void search;
   useEffect(() => { document.title = pageTitle(pathname); }, [pathname]);
 
   const patch = (p: Record<string, string | undefined>) =>

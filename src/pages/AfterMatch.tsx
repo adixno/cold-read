@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useState } from 'react';
+import { active, arrive, join, land, wave } from '../lib/entrance';
 import type { MatchFile } from '../types';
 import { useForcedEmpty, useIndex, useJson } from '../lib/data';
 import { fmtDate } from '../lib/format';
@@ -31,6 +32,7 @@ export default function AfterMatch() {
   const [showCallouts, setShowCallouts] = useState(false);
   const [animateKey, setAnimateKey] = useState(0); // bumps to replay the reveal
   const [byKey, setByKey] = useState(false); // number-key picks show the finding at once: no motion on keyboard actions
+  const [intro] = useState(() => active('/after')); // first After of the visit: the finding replays as the page's entrance
 
   const fi = findings.length ? Math.min(findings.length - 1, Math.max(0, Number(params.get('finding')) || 0)) : -1; // a non-number falls back to the first
   const finding = fi >= 0 ? findings[fi] : undefined;
@@ -42,7 +44,11 @@ export default function AfterMatch() {
   const replay = useReplay(events.length, `${info?.id}-${round}`);
 
   const pickFinding = (i: number, fromKey = false) => { set({ finding: String(i), round: String(findings[i].rounds[0]), view: undefined }); setByKey(fromKey); setAnimateKey((k) => k + 1); };
-  const pickRound = (n: number) => set({ round: String(n), view: 'round' });
+  const pickRound = (n: number) => {
+    set({ round: String(n), view: 'round' });
+    // on a phone the map sits below the ladder: bring it into view so the tap visibly does something
+    if (matchMedia('(max-width: 699px)').matches) requestAnimationFrame(() => document.querySelector('.board-map .mapcanvas')?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' }));
+  };
   const toggleReplay = () => { if (view !== 'round') set({ view: 'round' }); replay.toggle(); };
 
   // preload portraits so no image decodes during the reveal
@@ -51,20 +57,48 @@ export default function AfterMatch() {
     for (const p of data.players) { const src = agentIcon(p.agent); if (src) new Image().src = src; }
   }, [data]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement;
-      const s = shortcutFor(e, { tagName: t.tagName, isContentEditable: t.isContentEditable, insideMain: !!t.closest?.('main') || t === document.body }, localStorage.getItem(SHORTCUTS_KEY) !== 'off', showAll ? findings.length : Math.min(VISIBLE, findings.length));
-      if (!s) return;
-      e.preventDefault();
-      if (s.kind === 'finding') pickFinding(s.index, true);
-      else if (s.kind === 'replay') toggleReplay();
-      else if (s.kind === 'back') { replay.stop(); if (finding) set({ view: undefined }); }
-      else setShowCallouts((v) => !v);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+  // After's entrance (lib/entrance.ts): the top finding replays slower, its counted rounds dropping into place, and each
+  // repeated round's mark lights down the ladder the moment its dot lands; the finding cards follow the title in.
+  const introRounds = finding ? [...finding.points].sort((a, b) => a.round - b.round).map((p) => p.round) : [];
+  const introTimes = intro && animateKey === 0 && view === 'finding' ? wave(introRounds.length, 460, 130, 5, 75) : undefined;
+  useLayoutEffect(() => {
+    if (!data || !introTimes) return;
+    const play = join('/after');
+    if (!play) return;
+    play(document.querySelector('.board-head'), [{ opacity: 0, transform: arrive() }, { opacity: 1, transform: 'none' }], { duration: 560 });
+    play(document.querySelector('.board-map .mapcanvas'), [{ opacity: 0, transform: 'scale(1.015)' }, { opacity: 1, transform: 'none' }], { duration: 600 });
+    const cards = [...document.querySelectorAll('.findings .finding')];
+    const at = wave(cards.length, 120, 80, 10, 35);
+    cards.forEach((c, i) => play(c, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: at[i] }));
+    document.querySelectorAll<HTMLElement>('.rung').forEach((rung) => {
+      const mk = rung.querySelector('.mk');
+      if (!mk) return;
+      const k = introRounds.indexOf(Number(rung.dataset.r));
+      if (mk.classList.contains('on') && k >= 0) {
+        play(mk, land('rotate(45deg)', 1.5, 0.85), { duration: 520, delay: introTimes[k], easing: 'linear' }); // keeps the diamond's rotation and resting size (board.css)
+      } else {
+        // other findings' marks light with their own round, so the ladder never gives the answer away early
+        play(mk, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: k >= 0 ? introTimes[k] : 300 });
+      }
+    });
+  }, [!!data]); // once, when the data first arrives: the entrance is a one-time showcase
+
+  // keyboard shortcuts: one listener for the page's life; the handler always reads the latest state
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    const t = e.target as HTMLElement;
+    const s = shortcutFor(e, { tagName: t.tagName, isContentEditable: t.isContentEditable, insideMain: !!t.closest?.('main') || t === document.body }, localStorage.getItem(SHORTCUTS_KEY) !== 'off', showAll ? findings.length : Math.min(VISIBLE, findings.length));
+    if (!s) return;
+    e.preventDefault();
+    if (s.kind === 'finding') pickFinding(s.index, true);
+    else if (s.kind === 'replay') toggleReplay();
+    else if (s.kind === 'back') { replay.stop(); if (finding) set({ view: undefined }); }
+    else setShowCallouts((v) => !v);
   });
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => onKey(e);
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, []);
 
   if (!info) return <div className="board-msg"><h1 className="cond board-title">{TITLE}</h1><p>No matches available.</p></div>;
   if (error) return <div className="board-msg"><h1 className="cond board-title">{TITLE}</h1><ErrorBox message={error} onRetry={retry} /></div>;
@@ -90,7 +124,7 @@ export default function AfterMatch() {
           </div>
           <MapCanvas mapId={info.mapId} hotCallout={finding?.spot ?? null} hideCallout={view === 'finding' ? finding?.spot : null} showAllCallouts={showCallouts}>
             {view === 'finding' && finding && player
-              ? <FindingView key={`${fi}-${animateKey}`} finding={finding} player={player} animate={animate} />
+              ? <FindingView key={`${fi}-${animateKey}`} finding={finding} player={player} animate={animate} times={introTimes} showcase={!!introTimes} />
               : <RoundView match={data} round={round} events={events} current={replay.playing ? replay.current : -1} ring={finding?.rounds.includes(round) ? findingRing(finding.points) : undefined} />}
           </MapCanvas>
         </>

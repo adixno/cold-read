@@ -13,3 +13,6 @@ export function effectiveMap(index: Index, oppId: string, requested?: string | n
   }
   return best;
 }
+
+/** The reviewed match with the latest date (index order is not date order). */
+export const lastMatch = (index: Index) => [...index.matches].sort((a, b) => b.date.localeCompare(a.date))[0];

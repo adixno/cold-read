@@ -25,7 +25,7 @@ export function SpotMarks({ spots, selectedId, onSelect, layer }: { spots: Filte
       const r = box(t);
       return marks.some((m) => ov(r, m) >= 0.2 * r.width * r.height);
     }).map((t) => t.dataset.name!));
-  });
+  }, [size, spots, selectedId, layer, cover]); // re-measured when the marks or the selected spot's rounds change, not on every render
   useEffect(() => () => cover([]), [cover]);
   return (
     <>
@@ -35,7 +35,7 @@ export function SpotMarks({ spots, selectedId, onSelect, layer }: { spots: Filte
         return <span key={`l-${spot.id}`} className="disc" aria-hidden="true" style={{ left: `${spot.x * 100}%`, top: `${spot.y * 100}%`, width: d, height: d }} />;
       })}
       {layer !== 'league' && spots.map(({ spot, rounds }) => (
-        <button key={spot.id} type="button" className={`sm ${spot.label}${spot.id === selectedId ? ' sel' : ''}`} style={{ left: `${spot.x * 100}%`, top: `${spot.y * 100}%` }}
+        <button key={spot.id} type="button" data-spot={spot.id} className={`sm ${spot.label}${spot.id === selectedId ? ' sel' : ''}`} style={{ left: `${spot.x * 100}%`, top: `${spot.y * 100}%` }}
           aria-pressed={spot.id === selectedId} aria-label={`${spot.name}, ${LABELS[spot.label].text}, ${plural(rounds, 'round')}`} onClick={() => onSelect(spot.id)}>
           <span>{spot.label === 'habit' ? rounds : ''}</span>
         </button>

@@ -8,6 +8,7 @@ import { useCoverTapes, useMapSize } from '../board/MapCanvas';
 import { placeBox, stackLabels } from '../board/relax';
 import { Roll } from '../board/Roll';
 import { clock, findingRing } from './model';
+import { onSkip } from '../lib/entrance';
 
 /**
  * The finding reveal (design doc §6 Motion, §7.1): the ring draws itself (280 ms) while every round of the half lands
@@ -15,7 +16,13 @@ import { clock, findingRing } from './model';
  * dots that overlap show one list of their round numbers below them instead of their own labels.
  * Must be rendered inside a MapCanvas.
  */
-export function FindingView({ finding, player, animate }: { finding: Finding; player: PlayerRef; animate: boolean }) {
+export function FindingView({ finding, player, animate, times, showcase = false }: {
+  finding: Finding; player: PlayerRef; animate: boolean;
+  /** Landing time (ms) of each round in round order, for a page entrance that keeps other pieces in step (lib/entrance.ts). */
+  times?: number[];
+  /** Page entrance styling: counted rounds drop in from above and overshoot into place. */
+  showcase?: boolean;
+}) {
   const size = useMapSize();
   const ring = findingRing(finding.points);
   const pts = [...finding.points].sort((a, b) => a.round - b.round);
@@ -28,12 +35,13 @@ export function FindingView({ finding, player, animate }: { finding: Finding; pl
   useEffect(() => {
     if (!animate) { setLanded(pts.length); return; }
     setLanded(0);
-    const ids = pts.map((_, k) => window.setTimeout(() => setLanded(k + 1), 80 + k * 25));
-    return () => ids.forEach((id) => window.clearTimeout(id));
-  }, [animate, finding]); // eslint-disable-line react-hooks/exhaustive-deps
+    const ids = pts.map((_, k) => window.setTimeout(() => setLanded(k + 1), times?.[k] ?? 80 + k * 25));
+    const off = onSkip(() => { ids.forEach((id) => window.clearTimeout(id)); setLanded(pts.length); }); // a click or key ends the entrance
+    return () => { ids.forEach((id) => window.clearTimeout(id)); off(); };
+  }, [animate, finding]); // pts and times derive from finding and the mount; a new finding remounts this view anyway
 
   // Count box: beside the ring on the side that covers the fewest callout tapes, dots and round lists (measured, so
-  // it follows the tapes the canvas shows at this size). Runs after every render but only sets state when it moves.
+  // it follows the tapes the canvas shows at this size). Runs when the map size or finding changes.
   useLayoutEffect(() => {
     const el = who.current, canvas = el?.closest('.mapcanvas');
     if (!el || !canvas || !size) return;
@@ -51,14 +59,14 @@ export function FindingView({ finding, player, animate }: { finding: Finding; pl
       const r = rel(t.getBoundingClientRect());
       return over.some((o) => ov(r, o) >= 0.2 * r.w * r.h);
     }).map((t) => t.dataset.name!));
-  });
+  }, [size, finding]); // the box sits by the ring and the tapes, which do not change as dots land
   useEffect(() => () => cover([]), [cover]);
 
   const counted = pts.slice(0, landed).filter((p) => p.counted).length;
   const stacks = new Map<string, typeof pts>();
   for (const p of pts) { const s = stackOf[String(p.round)]; if (s) stacks.set(s, [...(stacks.get(s) ?? []), p]); }
   return (
-    <div className="findingview">
+    <div className={`findingview${showcase ? ' showcase' : ''}`}>
       {size > 0 && <Ring cx={ring.cx} cy={ring.cy} r={ring.r} mapPx={size} animate={animate} />}
       {pts.map((p, k) => {
         return (

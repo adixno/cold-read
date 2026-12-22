@@ -5,7 +5,7 @@
    "title": "League average + team history beats league average alone",
    "value": "+3.2 pts",
    "interval": "95% range +2.7 to +3.7",
-   "detail": "Share of a team’s sentinel casts landing in the predicted top 5 spots: 34.2% vs 31.0% (5,386 cases). Tuned on 2025 games, scored once on 2026 games (all series in the GRID data). Tested on sentinel utility only: the other utility types use the same blend, untested.",
+   "detail": "Adding team history to the league average put 34.2% of a team’s sentinel casts in our top 5 spots, against 31.0% for the league average alone: about one more cast in 30. 5,386 cases in 2026 games (817 series, mostly Game Changers), weights chosen on 2025 games only. This tests the heatmap ranking on sentinel utility; the labels and the other utility types use the same blend, untested.",
    "status": "pending_verification",
    "numbers": {
     "lo": 2.7,
@@ -30,7 +30,7 @@
    "id": "reuse",
    "title": "A spot used in 4+ of a half’s first 6 rounds is used again later that half",
    "value": "51% vs 15%",
-   "detail": "Observed reuse rate vs the league rate for the same spot. It shows spot choice persists within a half; the After the match flag uses a simpler rule: the same spot in 3 or more rounds of one half.",
+   "detail": "Observed reuse rate vs the league rate for the same spot. A fairer comparison: the team’s usual spots plus rounds 1–6 beat simply repeating rounds 1–6 by +2.6 points [+2.2, +3.0]. The After the match flag uses a simpler rule: the same spot in 3 or more rounds of one half.",
    "status": "pending_verification"
   }
  ],
@@ -40,8 +40,8 @@
    "result": "Worse than the league average, and no better than picking 3 random teams."
   },
   {
-   "name": "Player history from old teams",
-   "result": "+0.7 pts [+0.4, +0.9] on top of team history. Real but below the +1 pt bar set before testing.",
+   "name": "Player history on top of team history",
+   "result": "+0.7 pts [+0.4, +0.9]. Real but below the +1 pt bar set before testing. History from players’ earlier teams only: +1.3 [+0.4, +2.3], but on just 544 cases: too uncertain to use.",
    "numbers": {
     "lo": 0.4,
     "hi": 0.9,
@@ -55,11 +55,11 @@
   },
   {
    "name": "Weighting recent games more",
-   "result": "Tested and dropped."
+   "result": "+0.1 pts [−0.2, +0.3] over equal weights, below the +1 pt bar: habits were about as stable over months as over weeks."
   },
   {
    "name": "Per-player lock-in score",
-   "result": "Tested and dropped."
+   "result": "Correlation with the next game r = 0.17 [0.14, 0.21], below the 0.25 bar set before testing."
   }
  ],
  "limitations": [
@@ -89,7 +89,7 @@
   },
   {
    "title": "Backtest",
-   "body": "Pretend it is the day before each past match and use only earlier data. The +3.2 test was tuned on 2025 games and scored once on 2026 games, across all 857 series in the GRID data (Game Changers and VCT). The pages show the narrower VCT Americas 2025 build. Attack and defence are kept separate."
+   "body": "Pretend it is the day before each past match and use only earlier data. The +3.2 test was tuned on 2025 games and scored once on 2026 games, across the 817 series with sentinel positions in the GRID data (1,983 games, Game Changers and VCT). The pages show the narrower VCT Americas 2025 build. Attack and defence are kept separate."
   }
  ],
  "dataFacts": [

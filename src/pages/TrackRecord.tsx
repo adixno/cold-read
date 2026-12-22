@@ -1,5 +1,7 @@
 import './pages.css';
-import { Fragment, useState } from 'react';
+import { Fragment, useLayoutEffect, useState } from 'react';
+import { countText, whenSeen } from '../lib/entrance';
+import { Count } from '../components/Count';
 import type { TrackMatch, TrackRecordFile } from '../types';
 import { useForcedEmpty, useIndex, useJson } from '../lib/data';
 import { fmtDate, pct, plural } from '../lib/format';
@@ -68,6 +70,9 @@ export function TrackRecordSection() {
   }))) : [];
   const domain = scatterDomain(points);
   const scored = !!data && data.matches.every((m) => m.findings.every((f) => f.leagueShare !== undefined)); // older data has no league guess
+  // the first time this section scrolls into view, its counts run up together (lib/entrance.ts)
+  useLayoutEffect(() => whenSeen(document.querySelector('#track .tr-sum'), 'track',
+    (play, onStart) => document.querySelectorAll<HTMLElement>('#track .tr-sum .count-run').forEach((run, k) => countText(play, run, k * 120, 1100, onStart))), [data]);
   return (
     <>
       <p>{index.demo
@@ -78,8 +83,12 @@ export function TrackRecordSection() {
       {data && forcedEmpty && <Empty title="No track record yet" body="Predictions appear here once a past match has been scored." />}
       {data && sum && !forcedEmpty && (
         <>
-          {data.allTeams && (() => { const a = data.allTeams; return (
-            <p className="tr-sum">Every scouted team, predicted from its own earlier games only: within 10 points of what happened <b className="cond">{a.hits.toLocaleString()} of {a.total.toLocaleString()}</b> times, against <b className="cond">{a.leagueHits.toLocaleString()}</b> for the league average. <b className="cond">{a.gap > 0 ? '+' : ''}{a.gap} points</b> <span className="muted">(95% range {a.gapLo} to {a.gapHi}, resampling {a.games} games).</span></p>
+          {data.allTeams && (() => { const a = data.allTeams; const pc = (v: number) => `${Math.round((v / a.total) * 100)}%`; return (
+            <>
+              <p className="tr-sum">Rebuilt from earlier games only (the team’s and the league’s), Cold Read’s predicted share of rounds landed within 10 points, about one round, of what happened in <b className="cond"><Count text={a.hits.toLocaleString('en')} /></b> of {a.total.toLocaleString('en')} findings ({pc(a.hits)}), against <b className="cond"><Count text={a.leagueHits.toLocaleString('en')} /></b> ({pc(a.leagueHits)}) for the league share at the same spot: <b className="cond"><Count text={`${a.gap > 0 ? '+' : ''}${a.gap} points`} /></b>.</p>
+              <p>Average miss {a.err} points against {a.leagueErr}. Spots flagged “Their habit” were used above the league rate in {a.habitAbove} of {a.habits} later games ({Math.round((a.habitAbove / a.habits) * 100)}%).</p>
+              <p className="muted">95% range {a.gapLo} to {a.gapHi} points resampling the {a.games} games, and {a.teamLo} to {a.teamHi} resampling the {a.teams} teams: with {a.teams} teams it is a lean, not proof. How we got here: this check was added after the Cloud9 maps alone (below) came out close, and a review then made the league guess and the labels use earlier games only, which widened the gap.</p>
+            </>
           ); })()}
           <p className={data.allTeams ? '' : 'tr-sum'}>{data.allTeams ? 'The Cloud9 maps below are a worked example: ' : 'Within 10 points of what happened: '}<b className="cond">Cold Read {sum.hits} of {sum.total}</b>{scored && <>, <b className="cond">league average {sum.leagueHits} of {sum.total}</b></>}, across {plural(data.matches.length, 'Cloud9 map')}.{!data.allTeams && <span className="muted"> This is a small spot-check; the tested gain above comes from a larger test on 2026 games.</span>}</p>
           <h3 id="tr-matches">Maps</h3>

@@ -14,7 +14,7 @@ export function SpotList({ spots, selectedId, onSelect }: { spots: FilteredSpot[
         const on = f.spot.id === selectedId;
         return (
           <div role="listitem" key={f.spot.id}>
-            <button type="button" className={`row${on ? ' sel cut' : ''}`} aria-pressed={on} onClick={() => onSelect(f.spot.id)}>
+            <button type="button" className={`row${on ? ' sel cut' : ''}`} aria-pressed={on} data-spot={f.spot.id} onClick={() => onSelect(f.spot.id)}>
               <span className={`sm mini ${f.spot.label}`} aria-hidden="true"><span>{f.spot.label === 'habit' ? f.rounds : ''}</span></span>
               <span className="nm">{f.spot.name}<small>{LABELS[f.spot.label].text}</small>{/* the name already says the ability */}</span>
               <span className="nums"><span><b>{f.rounds}</b> rounds</span><small>{pct(f.share)} vs {pct(f.leagueShare)} league</small></span>
