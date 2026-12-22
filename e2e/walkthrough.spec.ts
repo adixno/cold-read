@@ -13,7 +13,7 @@ test('demo walkthrough', async ({ page }) => {
   const errors = watchErrors(page);
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /^Cold Read shows where a team gets readable/, level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^See where your team was predictable last match/, level: 1 })).toBeVisible();
   await expect(page.getByText("Demo data", { exact: true }).first()).toBeVisible();
   await expect(page.locator('main').getByText('51%')).toHaveCount(0); // headline stat removed from home
 
@@ -104,8 +104,8 @@ test('demo walkthrough', async ({ page }) => {
   await expect(page.getByText('+3.2 pts').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Tested and dropped' })).toBeVisible();
   await expect(page.locator('svg.ivbar').first()).toBeVisible();
-  await nav(page, 'Track record').click();
-  await expect(page.getByText(/predictions held up across/)).toBeVisible();
+  await page.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Checked against past matches' }).click();
+  await expect(page.getByText(/Within 10 points of what happened/)).toBeVisible();
   await expect(page.locator('figure.chart')).toHaveCount(1);
 
   // help modal

@@ -60,7 +60,7 @@ export default function Home() {
   return (
     <div className="homepage">
       <div className="home-words">
-        <h1>Cold Read shows where a team gets readable, round by round, with the rounds behind every claim.</h1>
+        <h1>See where your team was predictable last match, and what an opponent repeats on each map.</h1>
         <div className="home-acts">
           {last && <Link className="btn primary cut" to={`/after?match=${last.id}`}>Review our last match</Link>}
           <Link className="btn" to="/before">Scout an opponent</Link>

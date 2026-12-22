@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { MapInfo, Operator } from '../types';
 import { pct } from '../lib/format';
 import { GroupedBars } from './Charts';
-import { Bar, Card, InfoTip, Segmented } from './ui';
+import { Bar, Card, Segmented } from './ui';
 
 export function OperatorPanel({ operator, map, maps }: { operator: Operator; map: MapInfo; maps: MapInfo[] }) {
   const [scope, setScope] = useState<'map' | 'all'>('map');
@@ -30,13 +30,15 @@ export function OperatorPanel({ operator, map, maps }: { operator: Operator; map
 
   return (
     <Card
-      title={<>Operator <InfoTip text="Who held the Operator after the buy phase and in what share of rounds. It describes; it does not predict where the Operator will hold." /></>}
+      title="Operator"
       aside={<div className="no-print"><Segmented value={scope} onChange={setScope} label="Operator scope" options={[{ id: 'map', label: map.name }, { id: 'all', label: 'All maps' }]} /></div>}
     >
       <p className="muted small">
+        Who held the Operator after the buy phase, and in what share of rounds.
         Team buys an Operator in {pct(operator.teamRate.attack)} of attack rounds and {pct(operator.teamRate.defence)} of defence rounds
         ({operator.totalRounds} rounds, all maps). Descriptive only: no angle or position claims.
       </p>
+      <div className="tscroll" tabIndex={0} role="region" aria-label="Operator players">{/* scrolls inside on narrow screens instead of clipping */}
       <table className="table">
         <thead><tr><th>Player</th><th>Agent</th><th>Share of rounds</th><th className="num">Rounds on Op</th></tr></thead>
         <tbody>
@@ -49,6 +51,7 @@ export function OperatorPanel({ operator, map, maps }: { operator: Operator; map
           ))}
         </tbody>
       </table>
+      </div>
 
       {operator.players.length === 0 && <p className="muted">No Operator rounds recorded for this team in the data (0 of {operator.totalRounds} rounds).</p>}
       {operator.players.length === 1 && <p className="muted small">Only one player held the Operator, so there is nobody to compare with.</p>}
@@ -68,6 +71,7 @@ export function OperatorPanel({ operator, map, maps }: { operator: Operator; map
 
       <details className="no-print-open">
         <summary>Per-map breakdown (share and rounds)</summary>
+        <div className="tscroll" tabIndex={0} role="region" aria-label="Operator share per map">
         <table className="table">
           <thead><tr><th>Player</th>{maps.map((m) => <th key={m.id} className="num">{m.name}</th>)}</tr></thead>
           <tbody>
@@ -79,6 +83,7 @@ export function OperatorPanel({ operator, map, maps }: { operator: Operator; map
             ))}
           </tbody>
         </table>
+        </div>
       </details>
     </Card>
   );

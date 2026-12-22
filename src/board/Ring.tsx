@@ -11,7 +11,7 @@ export function ringGeometry(c: { cx: number; cy: number; r: number }, mapPx: nu
 /**
  * The yellow ring around a finding's counted rounds (design doc §6 Motion, §7.1).
  * cx, cy: centre (0..1 of the map); r: largest distance from the centre to a counted point (0..1 of the map width).
- * When `animate`, it starts undrawn and draws itself over 520 ms; otherwise (and under reduced motion) it is drawn at once.
+ * When `animate`, it starts undrawn and draws itself over 280 ms (board.css); otherwise (and under reduced motion) it is drawn at once.
  */
 export function Ring({ cx, cy, r, mapPx, animate, padPx = 12 }: { cx: number; cy: number; r: number; mapPx: number; animate: boolean; padPx?: number }) {
   const g = ringGeometry({ cx, cy, r }, mapPx, padPx);

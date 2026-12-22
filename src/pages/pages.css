@@ -3,8 +3,9 @@
 
 /* Home (§7.6): layout A from the 15 Dec mockups, with mockup C's round strip */
 main:has(> .homepage) { padding: 0; max-width: none; min-height: 0; } /* Home sizes itself to leave the footer in view */
-.homepage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: 64px; align-items: center; max-width: 1180px; margin: 0 auto; padding: 56px 40px 64px; min-height: calc(100svh - 52px - 80px); }
-.homepage h1 { font-size: 40px; font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; margin: 0; max-width: 18ch; text-wrap: balance; }
+/* the map grows with the window height, as the boards do (520 px up to 860 px, leaving room for its caption, the top bar and the footer), and the page is that map plus a 560 px text column (704 = gap 64 + text 560 + padding 80): no empty half on wide screens, no gap in the middle */
+.homepage { --home-map: clamp(520px, calc(100svh - 400px), 860px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, var(--home-map)); gap: 64px; align-items: center; max-width: max(1180px, min(88vw, calc(var(--home-map) + 704px))); margin: 0 auto; padding: 56px 40px 64px; min-height: calc(100svh - 52px - 80px); }
+.homepage h1 { font-size: 48px; font-weight: 700; font-stretch: 75%; line-height: 1.05; letter-spacing: 0; margin: 0; max-width: 18ch; text-wrap: balance; } /* the house face, as every other page title */
 .home-acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 40px; }
 .home-acts .btn { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; font-size: 16px; font-weight: 600; border: 0; border-radius: 0; text-decoration: none; }
 .home-acts .btn:not(.primary) { background: var(--s2); color: var(--t1); }
@@ -12,7 +13,7 @@ main:has(> .homepage) { padding: 0; max-width: none; min-height: 0; } /* Home si
 .home-acts .btn { transition: transform 120ms var(--ease), background-color 150ms ease; }
 .home-acts .btn:active { transform: scale(.97); }
 .home-still { margin: 0; min-width: 0; }
-.home-map { width: 100%; max-width: 520px; }
+.home-map { width: 100%; max-width: var(--home-map); }
 .home-map.sk { aspect-ratio: 1; background: var(--s1); }
 .home-claim { font-size: 17px; line-height: 1.45; margin: 16px 0 0; }
 .home-meta { color: var(--t3); font-size: 13px; font-weight: 500; margin: 12px 0 0; }
@@ -20,36 +21,14 @@ main:has(> .homepage) { padding: 0; max-width: none; min-height: 0; } /* Home si
 .strip span { width: 26px; height: 30px; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: var(--t3); background: var(--s1); }
 .strip span.on { background: var(--read); color: var(--bg); font-weight: 700; }
 
-/* Every page change (lib/pageTransition.ts): the old page fades out, the next fades in rising 12 px; the topbar holds still.
-   Nothing on the map is matched up: on real data the next page often shows another map. */
-.topbar { view-transition-name: topbar; }
-html { scrollbar-gutter: stable; } /* a scrollbar appearing mid-transition resizes the page, and Chrome then cancels the transition */
-/* Pages outside the tabs (report, use cases): fade out, then rise in. */
-::view-transition-old(root) { animation: 120ms ease-out both vt-fade-out; }
-::view-transition-new(root) { animation: 280ms var(--ease) 60ms both vt-rise; }
-/* Along the tabs the page slides the way you moved: the exit is short and nearly gone before the entrance starts (two full pages must not overlap for long). */
-html[data-nav="forward"]::view-transition-old(root) { animation: 120ms ease-out both vt-out-left; }
-html[data-nav="forward"]::view-transition-new(root) { animation: 300ms var(--ease) 60ms both vt-in-right; }
-html[data-nav="back"]::view-transition-old(root) { animation: 120ms ease-out both vt-out-right; }
-html[data-nav="back"]::view-transition-new(root) { animation: 300ms var(--ease) 60ms both vt-in-left; }
-/* the tab underline glides to the new tab with the page, same curve and length */
-::view-transition-group(tab-line) { animation-duration: 300ms; animation-timing-function: var(--ease); }
-@keyframes vt-fade-out { to { opacity: 0; } }
-@keyframes vt-rise { from { opacity: 0; transform: translateY(12px); } }
-@keyframes vt-fade-in { from { opacity: 0; } }
-@keyframes vt-out-left { to { opacity: 0; transform: translateX(-24px); } }
-@keyframes vt-out-right { to { opacity: 0; transform: translateX(24px); } }
-@keyframes vt-in-right { from { opacity: 0; transform: translateX(32px); } }
-@keyframes vt-in-left { from { opacity: 0; transform: translateX(-32px); } }
+/* Page changes (lib/pageTransition.ts): the new page slides in along the tabs (220 ms) and the underline glides; Report and Demo rise in (280 ms). Nothing waits for the new page. */
+html { scrollbar-gutter: stable; } /* the page width holds still when a longer page adds a scrollbar */
 @media (prefers-reduced-motion: reduce) {
-  html::view-transition-old(root), html[data-nav]::view-transition-old(root) { animation-name: vt-fade-out; } /* as specific as the slides, so it wins */
-  html::view-transition-new(root), html[data-nav]::view-transition-new(root) { animation-name: vt-fade-in; }
-  ::view-transition-group(tab-line) { animation-duration: 0s; }
   .home-acts .btn:active { transform: none; }
 }
 
 @media (max-width: 999px) {
-  .homepage { grid-template-columns: minmax(0, 1fr); gap: 40px; padding: 40px 24px 48px; min-height: 0; }
+  .homepage { --home-map: 520px; grid-template-columns: minmax(0, 1fr); gap: 40px; padding: 40px 24px 48px; min-height: 0; }
 }
 @media (max-width: 699px) {
   .homepage { padding: 28px 16px 40px; }
@@ -85,13 +64,12 @@ main:has(> .doc) { padding: 0; max-width: none; }
 .dtable thead th { text-align: left; font-size: 13px; font-weight: 600; color: var(--t2); padding: 0 12px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
 .dtable td, .dtable tbody th { text-align: left; font-weight: 400; padding: 14px 12px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
 .dtable .num { text-align: right; }
-.dtable td.num { font-size: 16px; font-weight: 600; }
+.dtable td.num { font-size: 16px; font-weight: 400; }
 
 /* Track record (§7.3) */
-.tr-sum { font-size: 20px !important; line-height: 1.5 !important; margin: 40px 0 0 !important; max-width: none !important; }
-.tr-sum b { font-size: 24px; font-weight: 700; }
+.tr-sum { font-size: 16px !important; line-height: 1.5 !important; margin: 24px 0 32px !important; max-width: 60ch !important; } /* same reading width as the 15 px paragraphs */
+.tr-sum b { font-size: 18px; font-weight: 600; }
 .tr-sum .muted { display: block; font-size: 15px; margin-top: 4px; }
-.tr-grid { display: grid; grid-template-columns: minmax(0, 1fr) 402px; gap: 56px; align-items: start; margin-top: 48px; }
 .tr-table tbody tr.open > * { background: var(--s1); border-bottom-color: transparent; }
 .expander { display: inline-flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: var(--t1); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
 .chev { flex: none; width: 7px; height: 7px; border-right: 2px solid var(--t2); border-bottom: 2px solid var(--t2); transform: rotate(-45deg); transition: transform 150ms var(--ease); }
@@ -121,7 +99,6 @@ main:has(> .doc) { padding: 0; max-width: none; }
 .sc-perfect { stroke: var(--t2); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .sc-pt.hit circle { fill: var(--t1); stroke: var(--bg); stroke-width: 1.5; }
 .sc-pt.miss path { stroke: var(--t2); stroke-width: 2; }
-@media (max-width: 1099px) { .tr-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 699px) {
   .preds li { grid-template-columns: minmax(0, 1fr) 40px; }
   .preds .pair { grid-column: 1 / -1; grid-row: 2; }

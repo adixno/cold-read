@@ -5,7 +5,7 @@
    "title": "League average + team history beats league average alone",
    "value": "+3.2 pts",
    "interval": "95% range +2.7 to +3.7",
-   "detail": "Share of a team’s sentinel casts landing in the predicted top 5 spots: 34.2% vs 31.0% (5,386 cases). Tuned on 2025 games, scored once on 2026 games (all series in the GRID data).",
+   "detail": "Share of a team’s sentinel casts landing in the predicted top 5 spots: 34.2% vs 31.0% (5,386 cases). Tuned on 2025 games, scored once on 2026 games (all series in the GRID data). Tested on sentinel utility only: the other utility types use the same blend, untested.",
    "status": "pending_verification",
    "numbers": {
     "lo": 2.7,
@@ -30,7 +30,7 @@
    "id": "reuse",
    "title": "A spot used in 4+ of a half’s first 6 rounds is used again later that half",
    "value": "51% vs 15%",
-   "detail": "Observed reuse rate vs the league rate for the same spot. Drives the After Match flags.",
+   "detail": "Observed reuse rate vs the league rate for the same spot. It shows spot choice persists within a half; the After the match flag uses a simpler rule: the same spot in 3 or more rounds of one half.",
    "status": "pending_verification"
   }
  ],
@@ -89,7 +89,7 @@
   },
   {
    "title": "Backtest",
-   "body": "Pretend it is the day before each past match and use only earlier data. Tuned on 2025 games and scored once on 2026 games, across all 857 series in the GRID data (Game Changers and VCT). Attack and defence are kept separate."
+   "body": "Pretend it is the day before each past match and use only earlier data. The +3.2 test was tuned on 2025 games and scored once on 2026 games, across all 857 series in the GRID data (Game Changers and VCT). The pages show the narrower VCT Americas 2025 build. Attack and defence are kept separate."
   }
  ],
  "dataFacts": [

@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import type { ScoutingFile, Side } from '../types';
+import { CATEGORY_LABELS, type ScoutingFile, type Side } from '../types';
 import { useForcedEmpty, useIndex, useJson } from '../lib/data';
 import { defaultCategory, facetOptions, filterSpots, parseTimes, sortByImportance, type Filters } from '../lib/filters';
-import { fmtDate } from '../lib/format';
+import { LABELS, fmtDate, plural } from '../lib/format';
 import { useParamSetter } from '../lib/params';
 import { effectiveMap } from '../lib/maps';
 import { Board } from '../board/Board';
@@ -28,18 +28,24 @@ export default function BeforeMatch() {
   const mapId = effectiveMap(index, opp.id, requested === 'all' ? null : requested); // 'all' (from the printable brief) means no map chosen
   const map = index.maps.find((m) => m.id === mapId) ?? index.maps[0];
   const requestedMap = requested && requested !== 'all' && requested !== mapId ? index.maps.find((m) => m.id === requested) : undefined;
-  const side = (params.get('side') as Side) ?? 'defence';
   const layer = (LAYERS.some((l) => l.id === params.get('view')) ? params.get('view') : 'them') as Layer;
   const selectedId = params.get('spot');
   const { data, error, loading, retry } = useJson<ScoutingFile>(`scouting/${opp.id}_${map.id}.json`);
+  // URL values are checked, so a mistyped link falls back to the default instead of drawing an empty board
+  const sideParam = params.get('side');
+  const hasSide = (s: Side) => !!data?.spots.some((x) => x.side === s);
+  const side: Side = sideParam === 'attack' || sideParam === 'defence' ? sideParam
+    : data && !hasSide('defence') && hasSide('attack') ? 'attack' : 'defence'; // a thin team may have spots on one side only
   const defaultCat = data ? defaultCategory(data.spots, side) : 'sentinel';
+  const catParam = params.get('cat');
+  const useParam = params.get('use');
   const filters: Filters = {
-    category: (params.get('cat') as Filters['category']) ?? defaultCat,
+    category: catParam === 'all' || (catParam && catParam in CATEGORY_LABELS) ? (catParam as Filters['category']) : defaultCat,
     time: parseTimes(params.get('time')),
     player: params.get('player') ?? 'all',
     agent: params.get('agent') ?? 'all',
     ability: params.get('ability') ?? 'all',
-    use: (params.get('use') as Filters['use']) ?? 'all',
+    use: useParam === 'setup' || useParam === 'used' ? useParam : 'all',
   };
   const forcedEmpty = useForcedEmpty();
   const key = params.toString();
@@ -65,7 +71,7 @@ export default function BeforeMatch() {
         <>
           <div className="maphead">
             <b>{side === 'defence' ? 'Defence' : 'Attack'}: where they set up and stood</b>
-            <span>{filtered.length} spots · diamonds filled yellow are their habits</span>
+            <span>{plural(filtered.length, 'spot')} · Yellow diamond: their habit · Hollow: standard · Dashed: too few rounds</span>
           </div>
           <MapCanvas mapId={map.id} hotCallout={selected?.spot.name ?? null}>
             <SpotMarks spots={filtered} selectedId={selectedId} onSelect={(id) => set({ spot: id })} layer={layer} />
@@ -76,24 +82,30 @@ export default function BeforeMatch() {
       }
       column={
         <FiltersColumn facets={facets} filters={filters} side={side} defaultCat={defaultCat} active={active} onReset={reset}
-          onSide={(s) => set({ side: s === 'defence' ? undefined : s, spot: undefined, player: undefined, agent: undefined, ability: undefined })}
+          onSide={(s) => set({ side: s, spot: undefined, player: undefined, agent: undefined, ability: undefined })}
           onChange={(patch) => set({ ...patch, spot: undefined })} />
+      }
+      head={
+        <>
+          <h1 className="cond board-title">{title}</h1>
+          <p className="meta">{data.gamesOnMap} {data.gamesOnMap === 1 ? 'game' : 'games'} · {plural(data.rounds[side], `${side} round`)}{dates.length > 0 && <> · {dates[0] === dates[dates.length - 1] ? fmtDate(dates[0]) : <>{fmtDate(dates[0])} to {fmtDate(dates[dates.length - 1])}</>}</>}</p>
+        </>
       }
       side={
         <>
-          <h1 className="cond board-title">{title}</h1>
           {note}
-          <p className="meta">{data.gamesOnMap} {data.gamesOnMap === 1 ? 'game' : 'games'} · {data.rounds[side]} {side} rounds{dates.length > 0 && <> · {fmtDate(dates[0])} to {fmtDate(dates[dates.length - 1])}</>}</p>
           <div className="layer"><Segmented<Layer> value={layer} onChange={(v) => set({ view: v === 'them' ? undefined : v })} options={LAYERS} label="Map layer" /></div>
           {filtered.length === 0
             ? <div className="empty-spots"><p>{forcedEmpty ? 'No scouting data for this selection.' : 'No spots match these filters.'}</p>{active && <button type="button" className="btn" onClick={reset}>Reset filters</button>}</div>
             : <SpotList spots={filtered} selectedId={selectedId} onSelect={(id) => set({ spot: id })} />}
+          {selected && <a className="to-detail" href="#spot-detail">Why “{LABELS[selected.spot.label].text}” for {selected.spot.name}: details below the board</a>}
+          <p className="sr-only" role="status">{selected ? `${selected.spot.name}: ${LABELS[selected.spot.label].text}, ${plural(selected.rounds, 'round')}. Details below the board.` : ''}</p>
           <Link className="brief" to={`/report?opp=${opp.id}&map=${map.id}`}>Open printable brief</Link>
         </>
       }
       below={
         <div className="before-below">
-          {selected && <SpotDetail fs={selected} file={data} />}
+          {selected && <div id="spot-detail"><SpotDetail fs={selected} file={data} /></div>}
           <OperatorPanel operator={data.operator} map={map} maps={index.maps.filter((m) => (opp.gamesOnMap[m.id] ?? 0) > 0)} />
           <section className="standard">
             <h2>What's standard</h2>
@@ -112,7 +124,8 @@ function BeforeSkeleton({ title }: { title: string }) {
     <div className="board skeleton" role="status" aria-label="Loading the scouting data">
       <section className="board-map"><div className="mapcanvas" /></section>
       <section className="board-col">{Array.from({ length: 8 }, (_, i) => <div key={i} className="sk-row" />)}</section>
-      <section className="board-side"><h1 className="cond board-title">{title}</h1>{Array.from({ length: 4 }, (_, i) => <div key={i} className="sk-finding" />)}</section>
+      <header className="board-head"><h1 className="cond board-title">{title}</h1></header>
+      <section className="board-side">{Array.from({ length: 4 }, (_, i) => <div key={i} className="sk-finding" />)}</section>
     </div>
   );
 }

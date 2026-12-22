@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 
 test('home: finding still', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cold Read shows where a team gets readable, round by round, with the rounds behind every claim.');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('See where your team was predictable last match, and what an opponent repeats on each map.');
   const still = page.locator('.home-still');
   await expect(still.locator('.rd').first()).toBeVisible();
   const n = Number((await still.locator('.home-claim').textContent())!.match(/in (\d+) of/)![1]);
@@ -22,25 +22,15 @@ test('home: buttons', async ({ page }) => {
   await expect(page).toHaveURL(/\/before$/);
 });
 
-// Home fades into the board. Chrome cancels a transition silently (e.g. when the page width changes mid-way),
-// so check that it ran its whole length and ended on the loaded board.
-test('home: buttons fade into the board', async ({ page }) => {
-  for (const [label, url] of [['Review our last match', /\/after\?match=demo-m5$/], ['Scout an opponent', /\/before$/]] as const) {
-    await page.goto('/');
-    await expect(page.locator('.home-map .mapcanvas')).toBeVisible();
-    await page.evaluate(() => {
-      const start = document.startViewTransition.bind(document);
-      document.startViewTransition = (cb) => {
-        const vt = start(cb);
-        (window as unknown as { fade: Promise<number> }).fade = vt.ready.then(() => { const t = performance.now(); return vt.finished.then(() => performance.now() - t); });
-        return vt;
-      };
-    });
-    await page.getByRole('link', { name: label }).click();
-    expect(await page.evaluate(() => (window as unknown as { fade: Promise<number> }).fade)).toBeGreaterThan(300);
-    await expect(page).toHaveURL(url);
-    await expect(page.locator('.board:not(.skeleton) .board-map .mapcanvas')).toBeVisible();
-  }
+// Tabs switch on the click: a quick second click wins (a view transition used to freeze the old page and drop it).
+test('tabs: switch at once, a quick second click wins', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.home-map .mapcanvas')).toBeVisible();
+  await page.getByRole('link', { name: 'Before the match' }).click();
+  await page.getByRole('link', { name: 'Method' }).click({ delay: 0 });
+  await expect(page).toHaveURL(/\/methodology/);
+  await expect(page.locator('#main')).toBeFocused();
+  await expect(page.getByRole('heading', { level: 1, name: 'Method' })).toBeVisible();
 });
 
 test('home: clean last match and other states', async ({ page }) => {
@@ -89,7 +79,7 @@ test('method: side list beside a readable column, with interval bars', async ({ 
   await page.goto('/methodology');
   await expect(page.getByRole('heading', { name: 'Tested and dropped' })).toBeVisible();
   const toc = page.getByRole('navigation', { name: 'On this page' });
-  await expect(toc.getByRole('link')).toHaveCount(6);
+  await expect(toc.getByRole('link')).toHaveCount(7);
   // paragraphs stay a readable length even though the page is wide
   const widest = await page.locator('.method-main p').evaluateAll((ps) => Math.max(...ps.map((p) => p.getBoundingClientRect().width)));
   const ch = await page.locator('.method-main').evaluate((el) => { const s = document.createElement('span'); s.style.width = '68ch'; s.style.display = 'block'; el.appendChild(s); const v = s.getBoundingClientRect().width; s.remove(); return v; });

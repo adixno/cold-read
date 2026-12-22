@@ -30,16 +30,18 @@ export default function AfterMatch() {
   const [showAll, setShowAll] = useState(false);
   const [showCallouts, setShowCallouts] = useState(false);
   const [animateKey, setAnimateKey] = useState(0); // bumps to replay the reveal
+  const [byKey, setByKey] = useState(false); // number-key picks show the finding at once: no motion on keyboard actions
 
-  const fi = findings.length ? Math.min(findings.length - 1, Math.max(0, Number(params.get('finding') ?? 0))) : -1;
+  const fi = findings.length ? Math.min(findings.length - 1, Math.max(0, Number(params.get('finding')) || 0)) : -1; // a non-number falls back to the first
   const finding = fi >= 0 ? findings[fi] : undefined;
   const view = params.get('view') === 'round' || !finding ? 'round' : 'finding';
   const firstRound = data?.rounds[0]?.n ?? 1;
-  const round = Number(params.get('round') ?? finding?.rounds[0] ?? firstRound);
+  const asked = Number(params.get('round'));
+  const round = data?.rounds.some((r) => r.n === asked) ? asked : (finding?.rounds[0] ?? firstRound); // a round the match never had falls back
   const events = useMemo(() => (data ? roundEvents(data, round) : []), [data, round]);
   const replay = useReplay(events.length, `${info?.id}-${round}`);
 
-  const pickFinding = (i: number) => { set({ finding: String(i), round: String(findings[i].rounds[0]), view: undefined }); setAnimateKey((k) => k + 1); };
+  const pickFinding = (i: number, fromKey = false) => { set({ finding: String(i), round: String(findings[i].rounds[0]), view: undefined }); setByKey(fromKey); setAnimateKey((k) => k + 1); };
   const pickRound = (n: number) => set({ round: String(n), view: 'round' });
   const toggleReplay = () => { if (view !== 'round') set({ view: 'round' }); replay.toggle(); };
 
@@ -55,7 +57,7 @@ export default function AfterMatch() {
       const s = shortcutFor(e, { tagName: t.tagName, isContentEditable: t.isContentEditable, insideMain: !!t.closest?.('main') || t === document.body }, localStorage.getItem(SHORTCUTS_KEY) !== 'off', showAll ? findings.length : Math.min(VISIBLE, findings.length));
       if (!s) return;
       e.preventDefault();
-      if (s.kind === 'finding') pickFinding(s.index);
+      if (s.kind === 'finding') pickFinding(s.index, true);
       else if (s.kind === 'replay') toggleReplay();
       else if (s.kind === 'back') { replay.stop(); if (finding) set({ view: undefined }); }
       else setShowCallouts((v) => !v);
@@ -73,7 +75,7 @@ export default function AfterMatch() {
   const player = finding ? data.players.find((p) => p.id === finding.player) : undefined;
   const marks: Record<number, 'on' | 'dim'> = {};
   findings.forEach((f, i) => f.rounds.forEach((r) => { if (i === fi) marks[r] = 'on'; else if (!marks[r]) marks[r] = 'dim'; }));
-  const animate = !reducedMotion();
+  const animate = !reducedMotion() && !byKey;
   const startSide = data.rounds[0]?.homeSide === 'attack' ? 'we attacked first' : 'we defended first';
   const link = `${import.meta.env.BASE_URL}after?match=${info.id}${finding ? `&finding=${fi}` : ''}&round=${round}`;
 
@@ -94,11 +96,16 @@ export default function AfterMatch() {
         </>
       }
       column={<Ladder rounds={data.rounds.map((r) => ({ n: r.n, won: r.winner === 'home', side: r.homeSide, half: r.half }))} selected={round} onSelect={(n) => pickRound(n)} marks={marks} />}
-      side={
+      head={
         <>
           <h1 className="cond board-title">{TITLE}</h1>
           <p className="meta">{index.maps.find((m) => m.id === info.mapId)?.name ?? info.mapId}, {fmtDate(info.date)} · <b className={won ? 'won' : 'lost'}>{won ? 'Won' : 'Lost'} {info.scoreHome}–{info.scoreAway}</b> vs {opp?.name ?? 'opponent'} · {startSide}</p>
-          <FindingList findings={findings} players={data.players} selected={view === 'finding' ? fi : -1} showAll={showAll} onSelect={pickFinding} onShowAll={() => setShowAll(true)} />
+        </>
+      }
+      side={
+        <>
+          <h2 className="sr-only">Findings</h2>
+          <FindingList findings={findings} players={data.players} selected={view === 'finding' ? fi : -1} showAll={showAll} onSelect={(i) => pickFinding(i)} onShowAll={() => setShowAll(true)} />
         </>
       }
       below={<RoundPanel match={data} round={round} events={events} current={replay.playing ? replay.current : -1} playing={replay.playing} onToggle={toggleReplay} findingLink={link} />}
@@ -114,7 +121,8 @@ function AfterSkeleton() {
     <div className="board skeleton" role="status" aria-label="Loading the match">
       <section className="board-map"><div className="mapcanvas" /></section>
       <section className="board-col">{Array.from({ length: 12 }, (_, i) => <div key={i} className="sk-row" />)}</section>
-      <section className="board-side"><h1 className="cond board-title">{TITLE}</h1>{Array.from({ length: 3 }, (_, i) => <div key={i} className="sk-finding" />)}</section>
+      <header className="board-head"><h1 className="cond board-title">{TITLE}</h1></header>
+      <section className="board-side">{Array.from({ length: 3 }, (_, i) => <div key={i} className="sk-finding" />)}</section>
     </div>
   );
 }

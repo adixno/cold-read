@@ -48,7 +48,7 @@ function ReportSheet({ opp, map }: { opp: OpponentInfo; map: MapInfo }) {
   const habits = all.filter((f) => f.spot.label === 'habit').sort(sortByImportance);
   const counts = { habit: 0, standard: 0, too_few: 0 };
   for (const f of all) counts[f.spot.label]++;
-  const op = [...data.operator.players].sort((a, b) => (b.byMap[map.id]?.share ?? 0) - (a.byMap[map.id]?.share ?? 0)).slice(0, 3);
+  const op = [...data.operator.players].sort((a, b) => (b.byMap[map.id]?.share ?? 0) - (a.byMap[map.id]?.share ?? 0)).filter((p) => (p.byMap[map.id]?.rounds ?? 0) > 0).slice(0, 3);
   const noHabit = data.rule.minRounds === null;
 
   return (
@@ -66,7 +66,7 @@ function ReportSheet({ opp, map }: { opp: OpponentInfo; map: MapInfo }) {
       <div className="rp-maps">
         {sides.map((s) => (
           <figure key={s}>
-            <figcaption>{s === 'defence' ? 'Defence' : 'Attack'}: {perSide[s].length} spots</figcaption>
+            <figcaption>{s === 'defence' ? 'Defence' : 'Attack'}: {plural(perSide[s].length, 'spot')}</figcaption>
             <MapCanvas mapId={map.id}>
               <ReportMarks spots={perSide[s]} />
             </MapCanvas>
@@ -100,6 +100,7 @@ function ReportSheet({ opp, map }: { opp: OpponentInfo; map: MapInfo }) {
       <div className="rp-cols">
         <section>
           <h3>Operator</h3>
+          {op.length === 0 && <p>No Operator rounds on this map.</p>}
           <ul>
             {op.map((p) => (
               <li key={p.name}>{p.name} ({p.agent}): {pct(p.byMap[map.id]?.share ?? 0)} of rounds on this map ({plural(p.byMap[map.id]?.rounds ?? 0, 'round')}). Attack {pct(p.attackShare)}, defence {pct(p.defenceShare)} across all maps.</li>

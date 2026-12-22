@@ -12,7 +12,7 @@ import { PageHeader } from '../components/ui';
  */
 export default function DemoGuide() {
   const index = useIndex();
-  const pages = [['/', 'Home'], ['/before', 'Before the match'], ['/after', 'After the match'], ['/report', 'Scouting report'], ['/methodology', 'Method'], ['/track-record', 'Track record']];
+  const pages = [['/', 'Home'], ['/before', 'Before the match'], ['/after', 'After the match'], ['/report', 'Scouting report'], ['/methodology', 'Method']];
   // featured sample: the opponent + map with the most earlier games, so every recipe has data behind it
   let fo = index.opponents[0]!, fm = index.maps[0]!, best = -1;
   for (const o of index.opponents) for (const m of index.maps) if ((o.gamesOnMap[m.id] ?? 0) > best) { best = o.gamesOnMap[m.id] ?? 0; fo = o; fm = m; }
@@ -114,7 +114,7 @@ export default function DemoGuide() {
         <ul className="recipes">
           <li><Link to="/">Home</Link><span className="muted">The last match's top finding on the map.</span></li>
           <li><Link to="/methodology">Method</Link><span className="muted">Steps, label rules, tested gains with interval bars, dropped ideas, limitations.</span></li>
-          <li><Link to="/track-record">Track record</Link><span className="muted">Matches with expandable predictions, and the scatter.</span></li>
+          <li><Link to="/methodology#track">Checked against past matches</Link><span className="muted">In Method: maps with expandable findings, and the scatter.</span></li>
         </ul>
       </section>
 

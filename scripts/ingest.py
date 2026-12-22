@@ -9,7 +9,7 @@ The Vite dev/preview server serves STL_OUT_DIR/data at /local/. Nothing here is 
 Scope: VCT Americas 2025 (Kickoff, Stage 1, Stage 2). Home team = Cloud9. Opponents = every other team in scope.
 Run:  python scripts/ingest.py            (needs: pip install zstandard)
 """
-import bisect, csv, json, math, os, re, sys, time, collections, hashlib
+import bisect, csv, json, math, os, random, re, sys, time, collections, hashlib
 from datetime import datetime
 from pathlib import Path
 
@@ -682,19 +682,19 @@ def prior_findings(opp, m, before_start):
     spots, total, mr = build_spots(opp, m, gids, gno)
     return spots, gids
 
-for (s, g) in c9_games:
-    gid = g['game_id']; m = rounds_by_game[gid]['map']
-    opp = g['team2_id'] if g['team1_id'] == HOME_ID else g['team1_id']
-    spots, prior = prior_findings(opp, m, g['started_at'])
-    if not spots: continue
+def score_game(gid, team):
+    """Findings for one team in one game, rebuilt from its earlier games on the map only, each scored against what it did."""
+    m = rounds_by_game[gid]['map']
+    spots, _ = prior_findings(team, m, gstart[gid])
+    if not spots: return []
+    tot = {'attack': 0, 'defence': 0}
+    for rr, side in team_rounds(gid, team): tot[side] += 1
     finds = []
     pick = sorted(spots, key=lambda x: (-({'habit': 2, 'standard': 1, 'too_few': 0}[x['label']]), -x['rounds']))[:5]
     for sp in pick:
-        tot = {'attack': 0, 'defence': 0}
         hit_rounds = set()
-        for rr, side in team_rounds(gid, opp): tot[side] += 1
         for c in casts_by_game.get(gid, ()):
-            if c['team'] == opp and c['cat'] == sp['cat'] and c['side'] == sp['side'] and (c['x'] - sp['x']) ** 2 + (c['y'] - sp['y']) ** 2 <= R * R:
+            if c['team'] == team and c['cat'] == sp['cat'] and c['side'] == sp['side'] and (c['x'] - sp['x']) ** 2 + (c['y'] - sp['y']) ** 2 <= R * R:
                 hit_rounds.add(c['r'])
         actual = len(hit_rounds) / max(1, tot[sp['side']])
         pred = sp['rounds'] / max(1, sp['totalRounds'])
@@ -703,11 +703,41 @@ for (s, g) in c9_games:
         finds.append({'text': f"{sp['name']} ({CAT_NAME[sp['cat']].lower()})", 'side': sp['side'], 'label': sp['label'],
                       'predictedShare': r2(pred), 'actualShare': r2(actual), 'leagueShare': r2(lg), 'rounds': sp['rounds'],
                       'hit': abs(actual - pred) <= 0.10, 'leagueHit': abs(actual - lg) <= 0.10})
-    track_matches.append({'id': f"tr-{s['series_id']}-{g['game_number']}", 'opponent': team_names[opp], 'mapId': m, 'date': dstr(gid), 'findings': finds})
+    return finds
+
+for (s, g) in c9_games:
+    gid = g['game_id']
+    opp = g['team2_id'] if g['team1_id'] == HOME_ID else g['team1_id']
+    finds = score_game(gid, opp)
+    if not finds: continue
+    track_matches.append({'id': f"tr-{s['series_id']}-{g['game_number']}", 'opponent': team_names[opp], 'mapId': rounds_by_game[gid]['map'], 'date': dstr(gid), 'findings': finds})
+
+# Every scouted team in every game (not only Cloud9's opponents): same method, nothing tuned. The 95% range of the
+# gap over the league guess resamples whole games (2,000 draws, fixed seed), since findings in one game move together.
+per_game = []
+for gid, gm in games_meta.items():
+    if gid not in rounds_by_game: continue
+    h = l = n = 0
+    for team in (gm['team1_id'], gm['team2_id']):
+        if team == HOME_ID: continue
+        for f in score_game(gid, team): h += f['hit']; l += f['leagueHit']; n += 1
+    if n: per_game.append((h, l, n))
+rng = random.Random(7)
+gaps = []
+for _ in range(2000):
+    draw = [per_game[rng.randrange(len(per_game))] for _ in per_game]
+    H, L, N = (sum(x[i] for x in draw) for i in range(3))
+    gaps.append((H - L) / N * 100)
+gaps.sort()
+H, L, N = (sum(x[i] for x in per_game) for i in range(3))
+all_teams = {'hits': H, 'leagueHits': L, 'total': N, 'games': len(per_game),
+             'gap': round((H - L) / N * 100, 1), 'gapLo': round(gaps[49], 1), 'gapHi': round(gaps[1949], 1)}
+print(f"track record, every team: {H}/{N} vs league {L}/{N}, gap {all_teams['gap']} [{all_teams['gapLo']}, {all_teams['gapHi']}] pts over {len(per_game)} games")
 track_matches.sort(key=lambda x: x['date'], reverse=True)
 (DATA_OUT / 'trackrecord.json').write_text(json.dumps({
-    'howTested': 'For each Cloud9 game in VCT Americas 2025 we rebuilt the opponent\'s habits from games played before it only, then compared the predicted share of rounds with what the opponent actually did in that game. Misses are shown. Built from the local GRID data; not for redistribution.',
+    'howTested': 'For every game in VCT Americas 2025 we rebuilt each scouted team\'s habits from its games before that day only, then compared the predicted share of rounds with what the team actually did in that game. Misses are counted. Built from the local GRID data; not for redistribution.',
     'hitRule': 'A finding counts as a hit when the actual share of rounds fell within 10 percentage points of the predicted share.',
+    'allTeams': all_teams,
     'matches': track_matches}, separators=(',', ':')), encoding='utf-8')
 print(f'track record: {len(track_matches)} matches ({time.time()-t0:.0f}s)')
 

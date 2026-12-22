@@ -1,9 +1,10 @@
 import './pages.css';
 import { useEffect, useState, type MouseEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import type { MethodologyFile } from '../types';
 import { useForcedEmpty, useIndex, useJson } from '../lib/data';
 import { IntervalBar } from '../components/IntervalBar';
+import { TrackRecordSection } from './TrackRecord';
 import { Empty, ErrorBox, LabelBadge, Loading, PageHeader } from '../components/ui';
 
 /** "51%" -> 0.51 */
@@ -13,6 +14,7 @@ const SECTIONS = [
   { id: 'how', title: 'How it works' },
   { id: 'labels', title: 'What each label means' },
   { id: 'findings', title: 'Tested findings' },
+  { id: 'track', title: 'Checked against past matches' },
   { id: 'dropped', title: 'Tested and dropped' },
   { id: 'data', title: 'The data behind it' },
   { id: 'limits', title: "Limitations and what we don't claim" },
@@ -58,6 +60,10 @@ export default function Methodology() {
   const max = data ? Math.max(1, Math.ceil(Math.max(...[...data.findings, ...data.dropped].flatMap((f) => (f.numbers ? [f.numbers.hi, f.numbers.bar ?? 0] : [0]))))) : 1;
   const ready = !!data && !forcedEmpty;
   const current = useCurrentSection(ready);
+  const { hash } = useLocation();
+  useEffect(() => { // a link to a section (#track from the old Track record page) lands on it once the page has drawn
+    if (ready && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+  }, [ready, hash]);
   const title = (id: string) => (id === 'labels' && index.demo ? 'What each label means (demo rules)' : SECTIONS.find((x) => x.id === id)!.title);
   const head = (id: string) => <h2 id={`${id}-h`} tabIndex={-1}>{title(id)}</h2>;
   return (
@@ -117,7 +123,11 @@ export default function Methodology() {
                   </div>
                 </article>
               ))}
-              <p className="sec-link">How findings like these held up in past matches: <Link to="/track-record">Track record</Link>.</p>
+            </section>
+
+            <section id="track" aria-labelledby="track-h">
+              {head('track')}
+              <TrackRecordSection />
             </section>
 
             <section id="dropped" aria-labelledby="dropped-h">

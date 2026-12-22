@@ -1,27 +1,26 @@
 import './pages.css';
 import { Fragment, useState } from 'react';
-import { Link } from 'react-router-dom';
 import type { TrackMatch, TrackRecordFile } from '../types';
 import { useForcedEmpty, useIndex, useJson } from '../lib/data';
 import { fmtDate, pct, plural } from '../lib/format';
 import { scatterDomain, summariseTrack } from '../lib/track';
 import { Scatter } from '../components/Charts';
-import { Empty, ErrorBox, LabelBadge, Loading, PageHeader } from '../components/ui';
+import { Empty, ErrorBox, LabelBadge, Loading } from '../components/ui';
 
 const TOLERANCE = 0.1;
 
 /** Two short bars, predicted above actual, on the scatter's scale (design doc §7.3). The text carries the numbers. */
-function Pair({ predicted, actual, league, max }: { predicted: number; actual: number; league: number; max: number }) {
+function Pair({ predicted, actual, league, max }: { predicted: number; actual: number; league?: number; max: number }) {
   return (
     <span className="pair">
       <span className="pair-row"><span className="pair-k">Predicted</span><span className="pair-bar" aria-hidden="true"><i className="pred" style={{ width: `${(predicted / max) * 100}%` }} /></span><span className="pair-v cond">{pct(predicted)}</span></span>
       <span className="pair-row"><span className="pair-k">Actual</span><span className="pair-bar" aria-hidden="true"><i className="act" style={{ width: `${(actual / max) * 100}%` }} /></span><span className="pair-v cond">{pct(actual)}</span></span>
-      <span className="pair-row"><span className="pair-k">League</span><span className="pair-bar" aria-hidden="true"><i className="lg" style={{ width: `${(league / max) * 100}%` }} /></span><span className="pair-v cond">{pct(league)}</span></span>
+      {league !== undefined && <span className="pair-row"><span className="pair-k">League</span><span className="pair-bar" aria-hidden="true"><i className="lg" style={{ width: `${(league / max) * 100}%` }} /></span><span className="pair-v cond">{pct(league)}</span></span>}
     </span>
   );
 }
 
-function MatchRows({ m, mapName, max }: { m: TrackMatch; mapName: string; max: number }) {
+function MatchRows({ m, mapName, max, scored }: { m: TrackMatch; mapName: string; max: number; scored: boolean }) {
   const [open, setOpen] = useState(false);
   const hits = m.findings.filter((f) => f.hit).length;
   const id = `tr-${m.id}`;
@@ -29,7 +28,7 @@ function MatchRows({ m, mapName, max }: { m: TrackMatch; mapName: string; max: n
     <>
       <tr className={open ? 'open' : ''}>
         <th scope="row">
-          <button type="button" className="expander" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+          <button type="button" className="expander" aria-expanded={open} aria-controls={id} aria-label={`${m.opponent}, ${mapName}, ${fmtDate(m.date)}`} onClick={() => setOpen(!open)}>
             <span className="chev" aria-hidden="true" /><span>{m.opponent}<span className="tr-narrow">{mapName} · {fmtDate(m.date)}</span></span>
           </button>
         </th>
@@ -41,22 +40,24 @@ function MatchRows({ m, mapName, max }: { m: TrackMatch; mapName: string; max: n
       </tr>
       <tr id={id} className="detail-row" hidden={!open}>
         <td colSpan={6}>
-          <ul className="preds">
+          {open && <ul className="preds">{/* drawn only when open: all 160 up front cost ~1 s of render on every visit */}
             {m.findings.map((f) => (
               <li key={f.text + f.side}>
-                <span className="pred-what">{f.text}<span className="pred-sub">{f.side === 'defence' ? 'Defence' : 'Attack'} · {plural(f.rounds, 'round')} · <LabelBadge label={f.label} showCount={false} /></span><span className="pred-sub">League guess: {f.leagueHit ? 'hit' : 'miss'}</span></span>
-                <Pair predicted={f.predictedShare} actual={f.actualShare} league={f.leagueShare} max={max} />
+                <span className="pred-what">{f.text}<span className="pred-sub">{f.side === 'defence' ? 'Defence' : 'Attack'} · {plural(f.rounds, 'round')} · <LabelBadge label={f.label} showCount={false} /></span>{scored && <span className="pred-sub">League guess: {f.leagueHit ? 'hit' : 'miss'}</span>}</span>
+                <Pair predicted={f.predictedShare} actual={f.actualShare} league={scored ? f.leagueShare : undefined} max={max} />
                 <span className={`res ${f.hit ? 'hit' : 'miss'}`}>{f.hit ? 'hit' : 'miss'}</span>
               </li>
             ))}
-          </ul>
+          </ul>}
         </td>
       </tr>
     </>
   );
 }
 
-export default function TrackRecord() {
+/** Checked against past matches: a section of Method (it was its own tab). Leads with every scouted team's games and
+    keeps the Cloud9 maps as a worked example. Headings start at h3 under Method's h2. */
+export function TrackRecordSection() {
   const index = useIndex();
   const { data, error, loading, retry } = useJson<TrackRecordFile>('trackrecord.json');
   const forcedEmpty = useForcedEmpty();
@@ -66,40 +67,33 @@ export default function TrackRecord() {
     tip: `${m.opponent}: ${f.text} (${f.side}), predicted ${pct(f.predictedShare)}, actual ${pct(f.actualShare)}`,
   }))) : [];
   const domain = scatterDomain(points);
+  const scored = !!data && data.matches.every((m) => m.findings.every((f) => f.leagueShare !== undefined)); // older data has no league guess
   return (
-    <div className="doc wide">
-      <PageHeader title="Track record" sub="What Cold Read said before past matches, next to what happened. Misses included." />
-      <p className="doc-note">{index.demo
-        ? 'Placeholder demo numbers. They show how this page will look once real backtests are supplied.'
-        : 'Computed from the local GRID data: for each Cloud9 game, the opponent’s habits were rebuilt from earlier games only, then compared with what they did in that game.'}</p>
+    <>
+      <p>{index.demo
+        ? 'Placeholder demo numbers. They show how this section will look once real backtests are supplied.'
+        : 'For each game, a team’s habits were rebuilt from its earlier games only, then compared with what it did in that game. Misses included.'}</p>
       {loading && <Loading what="track record" />}
       {error && <ErrorBox message={error} onRetry={retry} />}
       {data && forcedEmpty && <Empty title="No track record yet" body="Predictions appear here once a past match has been scored." />}
       {data && sum && !forcedEmpty && (
         <>
-          <p className="tr-sum"><b className="cond">{sum.hits} of {sum.total}</b> predictions held up across {plural(data.matches.length, 'match', 'matches')}. Guessing the league average for the same spots held up <b className="cond">{sum.leagueHits} of {sum.total}</b>. <span className="muted">{data.hitRule} The league guess is scored the same way.</span></p>
-          <div className="tr-grid">
-            <section aria-labelledby="tr-matches">
-              <h2 id="tr-matches">Matches</h2>
-              <div className="tscroll"><table className="dtable tr-table">
-                <thead><tr><th scope="col">Opponent</th><th scope="col" className="tr-wide">Map</th><th scope="col" className="tr-wide">Date</th><th scope="col" className="num">Predictions</th><th scope="col" className="num">Hits</th><th scope="col" className="num">Misses</th></tr></thead>
-                <tbody>
-                  {data.matches.map((m) => <Fragment key={m.id}><MatchRows m={m} mapName={index.maps.find((x) => x.id === m.mapId)?.name ?? m.mapId} max={domain} /></Fragment>)}
-                </tbody>
-              </table></div>
-            </section>
-            <section aria-labelledby="tr-chart">
-              <h2 id="tr-chart">Predicted against actual</h2>
-              <Scatter title="Every prediction: the share of rounds we expected, and the share they played" points={points} tolerance={TOLERANCE} domain={domain} />
-            </section>
-          </div>
-          <section className="doc-sec">
-            <h2>How this was tested</h2>
-            <p>{data.howTested}</p>
-            <p>How the labels and the blend are made: <Link to="/methodology">Method</Link>.</p>
-          </section>
+          {data.allTeams && (() => { const a = data.allTeams; return (
+            <p className="tr-sum">Every scouted team, predicted from its own earlier games only: within 10 points of what happened <b className="cond">{a.hits.toLocaleString()} of {a.total.toLocaleString()}</b> times, against <b className="cond">{a.leagueHits.toLocaleString()}</b> for the league average. <b className="cond">{a.gap > 0 ? '+' : ''}{a.gap} points</b> <span className="muted">(95% range {a.gapLo} to {a.gapHi}, resampling {a.games} games).</span></p>
+          ); })()}
+          <p className={data.allTeams ? '' : 'tr-sum'}>{data.allTeams ? 'The Cloud9 maps below are a worked example: ' : 'Within 10 points of what happened: '}<b className="cond">Cold Read {sum.hits} of {sum.total}</b>{scored && <>, <b className="cond">league average {sum.leagueHits} of {sum.total}</b></>}, across {plural(data.matches.length, 'Cloud9 map')}.{!data.allTeams && <span className="muted"> This is a small spot-check; the tested gain above comes from a larger test on 2026 games.</span>}</p>
+          <h3 id="tr-matches">Maps</h3>
+          <div className="tscroll" tabIndex={0} role="region" aria-labelledby="tr-matches"><table className="dtable tr-table">
+            <thead><tr><th scope="col">Opponent</th><th scope="col" className="tr-wide">Map</th><th scope="col" className="tr-wide">Date</th><th scope="col" className="num">Findings checked</th><th scope="col" className="num">Hits</th><th scope="col" className="num">Misses</th></tr></thead>
+            <tbody>
+              {data.matches.map((m) => <Fragment key={m.id}><MatchRows m={m} mapName={index.maps.find((x) => x.id === m.mapId)?.name ?? m.mapId} max={domain} scored={scored} /></Fragment>)}
+            </tbody>
+          </table></div>
+          <h3 id="tr-chart">Predicted against actual</h3>
+          <Scatter title="Every finding: the share of rounds we expected, and the share they played" points={points} tolerance={TOLERANCE} domain={domain} />
+          <p className="muted">{data.howTested} {data.hitRule}{scored && ' The league guess is scored the same way.'}</p>
         </>
       )}
-    </div>
+    </>
   );
 }

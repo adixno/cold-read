@@ -33,14 +33,14 @@ test('before: bar colours', async ({ page }) => {
 test('before: filters', async ({ page }) => {
   await page.goto(URL);
   const utility = page.getByRole('radiogroup', { name: 'Utility' });
-  const first = utility.getByRole('radio').first();
+  const first = utility.getByRole('radio', { name: /^Sentinel/ }); // default; "All utility" sits above it
   await expect(first).toHaveAttribute('aria-checked', 'true');
   await expect(utility.locator('[tabindex="0"]')).toHaveCount(1);
   await first.focus();
-  await page.keyboard.press('ArrowDown');
-  await expect(utility.getByRole('radio').nth(1)).toHaveAttribute('aria-checked', 'true');
-  await expect(utility.getByRole('radio').nth(1)).toBeFocused();
   await page.keyboard.press('ArrowUp');
+  await expect(utility.getByRole('radio', { name: /^All utility/ })).toHaveAttribute('aria-checked', 'true');
+  await expect(utility.getByRole('radio', { name: /^All utility/ })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
   const use = page.getByRole('radiogroup', { name: 'Sentinel use' });
   await use.getByRole('radio', { name: /^Setup\s*\d/ }).click();
   await expect(page).toHaveURL(/use=setup/);
@@ -53,11 +53,11 @@ test('before: filters', async ({ page }) => {
 
 test('before: league toggle', async ({ page }) => {
   await page.goto(URL);
-  const toggle = page.getByRole('tablist', { name: 'Map layer' });
-  await toggle.getByRole('tab', { name: 'League' }).click();
+  const toggle = page.getByRole('group', { name: 'Map layer' });
+  await toggle.getByRole('button', { name: 'League' }).click();
   await expect(page.locator('.board-map .sm')).toHaveCount(0);
   await expect(page.locator('.board-map .disc').first()).toBeAttached();
-  await toggle.getByRole('tab', { name: 'Both' }).click();
+  await toggle.getByRole('button', { name: 'Both' }).click();
   await expect(page.locator('.board-map .sm').first()).toBeVisible();
   await expect(page.locator('.board-map .disc').first()).toBeAttached();
 });

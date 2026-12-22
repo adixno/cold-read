@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Label } from '../types';
 import { LABELS, plural } from '../lib/format';
 
@@ -13,8 +13,10 @@ export function LabelBadge({ label, rounds, showCount = true }: { label: Label; 
 }
 
 export function InfoTip({ text }: { text: string }) {
+  const [off, setOff] = useState(false); // Esc hides it until focus or the pointer leaves (WCAG 1.4.13)
   return (
-    <span className="tip" tabIndex={0} role="note" aria-label={text}>
+    <span className={`tip${off ? ' off' : ''}`} tabIndex={0} role="note" aria-label={text}
+      onKeyDown={(e) => { if (e.key === 'Escape') setOff(true); }} onBlur={() => setOff(false)} onMouseLeave={() => setOff(false)}>
       ?<span className="tip-body" aria-hidden="true">{text}</span>
     </span>
   );
@@ -86,12 +88,12 @@ export function Segmented<T extends string>({
   value, onChange, options, label,
 }: { value: T; onChange: (v: T) => void; options: { id: T; label: string }[]; label: string }) {
   return (
-    <div className="segmented" role="tablist" aria-label={label}>
+    <div className="segmented" role="group" aria-label={label}>{/* pressed buttons, not tabs: there are no tab panels */}
       {options.map((o) => (
         <button
           key={o.id}
-          role="tab"
-          aria-selected={value === o.id}
+          type="button"
+          aria-pressed={value === o.id}
           className={value === o.id ? 'seg active' : 'seg'}
           onClick={() => onChange(o.id)}
         >

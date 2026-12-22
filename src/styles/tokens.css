@@ -39,6 +39,9 @@
   --radius: 0px;
 
   font-family: var(--font);
+  -webkit-font-smoothing: antialiased; /* light text on a dark ground renders heavy without it (macOS) */
+  -moz-osx-font-smoothing: grayscale;
+  font-size-adjust: from-font; /* the fallback font takes Archivo's x-height while it loads, so text does not jump when it swaps */
   font-variant-numeric: tabular-nums;
   color: var(--t1);
   background: var(--bg);
@@ -53,6 +56,8 @@
 .cond { font-stretch: 75%; }
 /* The corner cut marks the selected or active thing and primary buttons only. */
 .cut { clip-path: var(--cut); }
+/* clip-path cuts off the focus ring too: drop the corner while keyboard focus is on it */
+.cut:focus-visible, .rung[aria-selected="true"]:focus-visible { clip-path: none; }
 
 button, .btn { white-space: nowrap; font-family: inherit; }
 

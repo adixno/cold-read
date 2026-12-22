@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom';
-import { setDataMode, useIndex } from '../lib/data';
+import { prefetchJson, setDataMode, useIndex } from '../lib/data';
+import { lastMatch } from '../pages/Home';
 import { fmtDate } from '../lib/format';
 import { effectiveMap } from '../lib/maps';
 import { HelpModal } from './Help';
@@ -12,10 +13,9 @@ const NAV = [
   { to: '/', label: 'Home', end: true },
   { to: '/before', label: 'Before the match' },
   { to: '/after', label: 'After the match' },
-  { to: '/track-record', label: 'Track record' },
   { to: '/methodology', label: 'Method' },
 ];
-const TABS = NAV.map((n) => n.to); // page transitions slide in this order
+const TABS = NAV.map((n) => n.to); // pages slide in this order (lib/pageTransition.ts)
 const CARRY = ['opp', 'map', 'state'];
 /** Team-only tools (state switcher, data switch, QA guide link) show after visiting any page with ?dev=1, for the
     rest of the tab's session; ?dev=0 hides them again. Judges and coaches never see them. */
@@ -38,7 +38,7 @@ export function Layout() {
   const { search, pathname } = useLocation();
   const [params, setParams] = useSearchParams();
   const [help, setHelp] = useState(false);
-  const fadeLinks = usePageTransitions(TABS);
+  usePageTransitions(TABS);
   const dev = useDevTools(params.get('dev'));
   const carry = new URLSearchParams();
   for (const k of CARRY) if (params.get(k)) carry.set(k, params.get(k)!);
@@ -55,16 +55,33 @@ export function Layout() {
 
   const onScout = pathname.startsWith('/before') || pathname.startsWith('/report');
   const onAfter = pathname.startsWith('/after');
-  const opp = params.get('opp') ?? index.opponents[0].id;
+  const opp = (index.opponents.find((o) => o.id === params.get('opp')) ?? index.opponents[0]).id; // as BeforeMatch resolves it
   const mapId = effectiveMap(index, opp, params.get('map') === 'all' && pathname.startsWith('/report') ? 'all' : params.get('map'));
-  const matchId = params.get('match') ?? index.matches[0]?.id;
+  const matchId = (index.matches.find((m) => m.id === params.get('match')) ?? index.matches[0])?.id;
+
+  // The data file each tab opens with, fetched early so a tab opens with its data already here
+  const scoutMap = effectiveMap(index, opp, params.get('map') === 'all' ? null : params.get('map'));
+  const filesFor = (to: string): string[] =>
+    to === '/' ? [`matches/${lastMatch(index)?.id}.json`]
+      : to === '/before' ? [`scouting/${opp}_${scoutMap}.json`]
+      : to === '/after' ? [`matches/${matchId}.json`]
+      : to === '/methodology' ? ['methodology.json', 'trackrecord.json'] : [];
+  const prefetch = (to: string) => filesFor(to).forEach(prefetchJson);
+  const tabFiles = NAV.flatMap((n) => filesFor(n.to)).join('|');
+  useEffect(() => { // once the page on screen is idle, fetch the other tabs' files at low priority (a few hundred KB)
+    const files = tabFiles.split('|');
+    const run = () => files.forEach(prefetchJson);
+    const idle = typeof requestIdleCallback === 'function'; // not in older Safari
+    const id = idle ? requestIdleCallback(run, { timeout: 3000 }) : setTimeout(run, 1500);
+    return () => (idle ? cancelIdleCallback(id as number) : clearTimeout(id));
+  }, [tabFiles]);
 
   const source = index.demo
     ? 'Demo data: every team, player and number here is fabricated for this prototype.'
     : `GRID data (local only): ${index.source?.scope ?? 'VCT Americas 2025'}, ${index.source?.series ?? ''} series, ${index.source?.rounds?.toLocaleString() ?? ''} rounds. Derived on this machine, not for redistribution.`;
 
   return (
-    <div className="shell" onClickCapture={fadeLinks}>
+    <div className="shell">
       <a className="skip" href="#main">Skip to content</a>
       <header className="topbar no-print">
         <NavLink to="/" className="mark cond" aria-label="Cold Read, home">
@@ -73,7 +90,7 @@ export function Layout() {
         </NavLink>
         <nav aria-label="Main" className="tabs">
           {NAV.map((n) => (
-            <NavLink key={n.to} to={{ pathname: n.to, search: n.to === '/' ? '' : q }} end={n.end} className={({ isActive }) => (isActive ? 'nav active' : 'nav')}>
+            <NavLink key={n.to} to={{ pathname: n.to, search: n.to === '/' ? '' : q }} end={n.end} className={({ isActive }) => (isActive ? 'nav active' : 'nav')} onPointerEnter={() => prefetch(n.to)} onFocus={() => prefetch(n.to)}>
               {({ isActive }) => <>{n.label}{isActive && <span className="tab-line" aria-hidden="true" />}</>}
             </NavLink>
           ))}
@@ -102,7 +119,7 @@ export function Layout() {
               <select aria-label="Match (top bar)" value={matchId} onChange={(e) => patch({ match: e.target.value, round: undefined, half: undefined })}>
                 {index.matches.map((m) => {
                   const o = index.opponents.find((x) => x.id === m.opponentId);
-                  return <option key={m.id} value={m.id}>{m.scoreHome > m.scoreAway ? 'W' : 'L'} vs {o?.name} · {fmtDate(m.date)}</option>;
+                  return <option key={m.id} value={m.id}>{m.scoreHome > m.scoreAway ? 'W' : 'L'} {m.scoreHome}–{m.scoreAway} vs {o?.name} · {index.maps.find((x) => x.id === m.mapId)?.name ?? m.mapId} · {fmtDate(m.date)}</option>; // map + score: maps of one series share a date
                 })}
               </select>
             </label>

@@ -3,11 +3,9 @@ import type { KeyboardEvent } from 'react';
 import type { Category, Side, TimeBucket, Use } from '../types';
 import { TIME_BUCKETS } from '../types';
 import type { FacetOptions, Filters } from '../lib/filters';
-import { Roll } from '../board/Roll';
 
+// Counts are plain numbers: rolling every count at once on each filter click was busy.
 type Item = { key: string; label: string; count?: number; checked: boolean; disabled?: boolean };
-
-const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * One filter group, one tab stop (design doc §9): arrows, Home and End move inside it. In a radio group moving also
@@ -34,7 +32,7 @@ function Group({ label, kind, items, onPick, className = '' }: { label: string; 
           tabIndex={i === stop ? 0 : -1} className={`fopt${i.checked ? ' on' : ''}`} onClick={() => onPick(i.key)}>
           {kind === 'checkbox' && <span className="tick" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2 6.5 5 9l5-6" /></svg></span>}
           <span className="fl">{i.label}</span>
-          {i.count !== undefined && <span className="n"><Roll value={i.count} animate={!reduced()} /></span>}
+          {i.count !== undefined && <span className="n">{i.count}</span>}
         </button>
       ))}
     </div>
@@ -57,7 +55,8 @@ export function FiltersColumn({ facets, filters, side, defaultCat, onSide, onCha
   active: boolean;
 }) {
   const who = filters.player !== 'all' ? `p:${filters.player}` : filters.agent !== 'all' ? `a:${filters.agent}` : 'all';
-  const cat = filters.category === 'all' ? defaultCat : filters.category;
+  const cat = filters.category;
+  const allCount = Object.values(facets?.categories ?? {}).reduce((a, b) => a + b, 0);
   return (
     <div className="fcol">
       <h2 className="fh">Side</h2>
@@ -66,7 +65,8 @@ export function FiltersColumn({ facets, filters, side, defaultCat, onSide, onCha
 
       <h2 className="fh">Utility</h2>
       <Group label="Utility" kind="radio" onPick={(k) => onChange({ cat: k === defaultCat ? undefined : k, use: undefined, player: undefined, agent: undefined, ability: undefined })}
-        items={CATS.map((c) => ({ key: c.id, label: c.label, count: facets?.categories[c.id] ?? 0, checked: cat === c.id, disabled: cat !== c.id && (facets?.categories[c.id] ?? 0) === 0 }))} />
+        items={[{ key: 'all', label: 'All utility', count: allCount, checked: cat === 'all' },
+          ...CATS.map((c) => ({ key: c.id, label: c.label, count: facets?.categories[c.id] ?? 0, checked: cat === c.id, disabled: cat !== c.id && (facets?.categories[c.id] ?? 0) === 0 }))]} />
       {cat === 'sentinel' && (
         <Group label="Sentinel use" kind="radio" className="sub" onPick={(k) => onChange({ use: k === 'all' ? undefined : k })}
           items={[

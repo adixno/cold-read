@@ -11,7 +11,7 @@ const SECTIONS: Record<string, { title: string; body: React.ReactNode }> = {
     body: <p>Cold Read is for prep and review only, never for use during a match. Every number shows how many rounds it rests on. The label at the right of the top bar shows whether you are looking at fabricated demo data or the local GRID data.</p>,
   },
   '/before': {
-    title: 'How to read Before match',
+    title: 'How to read Before the match',
     body: (
       <>
         <p>Pick an opponent and a map in the top bar, then a side and filters in the column beside the map. Each diamond is a spot where they used utility; the list beside the map ranks them against the league.</p>
@@ -23,7 +23,7 @@ const SECTIONS: Record<string, { title: string; body: React.ReactNode }> = {
     ),
   },
   '/after': {
-    title: 'How to read After match',
+    title: 'How to read After the match',
     body: (
       <>
         <p>A finding is one of your players using the same setup or standing spot in 3 or more rounds of one half. Pick a finding to see every round of that half on the map: yellow dots are the rounds it counts, grey dots the rest. Pick a round on the ladder to see where everyone was by about 20 s, and replay its events in order.</p>
@@ -33,8 +33,7 @@ const SECTIONS: Record<string, { title: string; body: React.ReactNode }> = {
     ),
   },
   '/report': { title: 'About the scouting report', body: <p>One A4 page per map: every spot with its round count, their habits, the Operator and what is standard. Choose the opponent and map in the top bar, then Print this brief and “Save as PDF”.</p> },
-  '/methodology': { title: 'About the methodology page', body: <p>How the labels are made, every tested gain with its 95% range, the ideas we tested and dropped, and what we do not claim.</p> },
-  '/track-record': { title: 'About the track record', body: <p>For past matches: what Cold Read said using only earlier data, next to what happened. A hit means the actual share was within 10 points of the prediction.</p> },
+  '/methodology': { title: 'About the Method page', body: <p>How the labels are made, every tested gain with its 95% range, how findings held up in past Cloud9 matches (using only earlier data; a hit means within 10 points), the ideas we tested and dropped, and what we do not claim.</p> },
   '/demo': { title: 'About the demo guide', body: <p>Links to every combination and state in the prototype, so nothing needs hunting for.</p> },
 };
 
@@ -63,7 +62,7 @@ export function HelpModal({ path, open, onClose }: { path: string; open: boolean
   return (
     <Modal open={open} onClose={onClose} title={s.title}>
       {s.body}
-      <p className="small muted">More: <Link to="/methodology" onClick={onClose}>Methodology</Link> · <Link to="/demo" onClick={onClose}>Demo guide</Link></p>
+      <p className="small muted">More: <Link to="/methodology" onClick={onClose}>Method</Link> · <Link to="/demo" onClick={onClose}>Demo guide</Link></p>
     </Modal>
   );
 }

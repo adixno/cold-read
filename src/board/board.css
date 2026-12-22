@@ -1,6 +1,6 @@
 /* Board pieces (design doc §6, §7). Only transform, opacity and stroke-dashoffset animate. */
 .ring { position: absolute; pointer-events: none; overflow: visible; }
-.ring circle { fill: rgba(242, 201, 76, 0.07); stroke: var(--read); stroke-width: 2; transition: stroke-dashoffset 520ms var(--ease); }
+.ring circle { fill: rgba(242, 201, 76, 0.07); stroke: var(--read); stroke-width: 2; transition: stroke-dashoffset 280ms var(--ease); }
 
 .portrait { display: inline-grid; place-items: center; border-radius: 50%; overflow: hidden; background: var(--s3); flex: none; }
 .portrait.home { box-shadow: 0 0 0 2px var(--ally); }
@@ -13,19 +13,22 @@
 }
 
 /* Layout (design doc §7, §9) */
-/* the map column is exactly the map's width (capped by screen height), and the whole board is centred: no empty strip */
-.board { --map: calc(100svh - 140px); display: grid; justify-content: center; grid-template-columns: minmax(0, var(--map)) 176px 420px; grid-template-areas: "map col side" "map col below"; grid-template-rows: auto 1fr; gap: 0 40px; padding: 32px 32px 48px; }
+/* the map column is exactly the map's width (capped by screen height, less the top bar and title row), and the whole board is centred: no empty strip */
+.board { --map: calc(100svh - 196px); display: grid; justify-content: center; grid-template-columns: minmax(0, var(--map)) 176px 420px; grid-template-areas: "head head head" "map col side" "map col below"; grid-template-rows: auto auto 1fr; gap: 0 40px; padding: 32px 32px 48px; }
+.board-head { grid-area: head; min-width: 0; margin-bottom: 24px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; }
+.board-head .meta { margin: 0; } /* the page title reads first, above the map, not in the third column */
 .board-map { grid-area: map; min-width: 0; }
 .board-col { grid-area: col; min-width: 0; }
 .board-side { grid-area: side; min-width: 0; }
 .board-below { grid-area: below; min-width: 0; margin-top: 40px; }
-@media (min-width: 1200px) { .board.below-wide { grid-template-areas: "map col side" "below below below"; } .board.below-wide .board-below { margin-top: 72px; } }
+@media (min-width: 1200px) { .board.below-wide { grid-template-areas: "head head head" "map col side" "below below below"; } .board.below-wide .board-below { margin-top: 72px; } }
 @media (max-width: 1199px) {
-  .board { grid-template-columns: minmax(0, var(--map)) 168px; grid-template-areas: "side side" "map col" "below below"; grid-template-rows: auto; gap: 32px; }
+  .board { grid-template-columns: minmax(0, var(--map)) 168px; grid-template-areas: "head head" "side side" "map col" "below below"; grid-template-rows: auto; gap: 32px; }
+  .board-head { margin-bottom: 0; }
   .board-below { margin-top: 0; }
 }
 @media (max-width: 699px) {
-  .board { grid-template-columns: minmax(0, 1fr); justify-content: stretch; grid-template-areas: "side" "map" "col" "below"; padding: 16px; gap: 20px; }
+  .board { grid-template-columns: minmax(0, 1fr); justify-content: stretch; grid-template-areas: "head" "side" "map" "col" "below"; padding: 16px; gap: 20px; }
 }
 
 /* Map canvas */
@@ -54,7 +57,7 @@
 .rung[aria-selected="true"] .ot-side { color: var(--bg); }
 .rung .marks { display: flex; justify-content: flex-end; }
 .mk { width: 9px; height: 9px; background: var(--read); transform: rotate(45deg) scale(0.85); box-shadow: 0 1px 2px var(--read-shadow); }
-.mk.dim { background: #5c5137; box-shadow: none; } /* solid blend, not opacity, so overlaps never darken */
+.mk.dim { background: #7a6b45; box-shadow: none; } /* solid blend, not opacity, so overlaps never darken */
 .rung[aria-selected="true"] .mk { background: #8a6a00; }
 .ladder-break { display: flex; align-items: center; gap: 8px; color: var(--t3); font-size: 11px; font-weight: 500; padding: 12px 10px; }
 .ladder-break::before, .ladder-break::after { content: ""; flex: 1; height: 1px; background: var(--rule); }

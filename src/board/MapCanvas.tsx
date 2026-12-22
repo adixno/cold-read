@@ -63,7 +63,7 @@ export function MapCanvas({ mapId, hotCallout = null, hideCallout = null, showAl
   }, [size, tapeKey, hotCallout]);
   if (!md) return <div className="mapcanvas missing" role="img" aria-label={`No map data for ${mapId}`} />;
   return (
-    <div className="mapcanvas" ref={ref} role="img" aria-label={`${md.name} minimap`}>
+    <div className="mapcanvas" ref={ref} role="group" aria-label={`${md.name} minimap`}>{/* group, not img: it holds spot buttons and labelled dots */}
       <img src={mapImageUrl(md)} alt="" draggable={false} />
       {tapes.map((t) => (
         <span key={t.name} data-name={t.name} className={`tape${t.site ? ' site' : ''}${t.name === hotCallout ? ' hot' : ''}${dodge[t.name] ? ` ${dodge[t.name]}` : ''}${covered.includes(t.name) ? ' covered' : ''}`} style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%` }}>{t.label}</span>

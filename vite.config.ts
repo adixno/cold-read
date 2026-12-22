@@ -31,10 +31,29 @@ function localData(): Plugin {
   return { name: 'cold-read-local-data', configureServer: mount, configurePreviewServer: mount };
 }
 
+/**
+ * Preloads the Latin Archivo font from the HTML. Without it the browser finds the font only after the JS has drawn
+ * text, and first paint waits for it (~1.7 s at 4x CPU slowdown). The file name is hashed, so it is read from the bundle.
+ */
+function preloadFont(): Plugin {
+  let base = '/';
+  return {
+    name: 'cold-read-preload-font',
+    configResolved(c) { base = c.base; },
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, ctx) {
+        const file = Object.keys(ctx.bundle ?? {}).find((f) => /archivo-latin-wdth-normal-[^/]*\.woff2$/.test(f));
+        return file ? [{ tag: 'link', attrs: { rel: 'preload', href: base + file, as: 'font', type: 'font/woff2', crossorigin: '' }, injectTo: 'head' }] : [];
+      },
+    },
+  };
+}
+
 export default defineConfig({
   // GitHub Pages serves the site under /<repo>/: BASE_PATH=/cold-read/ npm run build
   base: process.env.BASE_PATH ?? '/',
-  plugins: [react(), localData()],
+  plugins: [react(), localData(), preloadFont()],
   server: { port: 5173 },
   test: { include: ['tests/**/*.test.{ts,tsx}'], environment: 'node' },
 });

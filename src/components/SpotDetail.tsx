@@ -58,6 +58,7 @@ export function SpotDetail({ fs, file }: { fs: FilteredSpot | undefined; file: S
       <button className="btn" onClick={() => setOpen(true)}>{fs.rounds === 1 ? 'Show the round behind this spot' : `Show the ${fs.rounds} rounds behind this spot`}</button>
 
       <h3>When in the round</h3>
+      <div className="tscroll" tabIndex={0} role="region" aria-label="When in the round">
       <table className="table compact">
         <thead><tr><th>Time</th><th>Opponent</th><th>League</th><th className="num">Rounds</th></tr></thead>
         <tbody>
@@ -74,9 +75,11 @@ export function SpotDetail({ fs, file }: { fs: FilteredSpot | undefined; file: S
           })}
         </tbody>
       </table>
+      </div>
       <p className="muted small">Bars: dark = this team, grey = league (full scale = 50% of rounds). All unfiltered.</p>
 
       <h3>Who and with what</h3>
+      <div className="tscroll" tabIndex={0} role="region" aria-label="Who and with what">
       <table className="table compact">
         <thead><tr><th>Player</th><th>Agent</th><th>Ability</th><th className="num">Rounds</th></tr></thead>
         <tbody>
@@ -85,12 +88,14 @@ export function SpotDetail({ fs, file }: { fs: FilteredSpot | undefined; file: S
           ))}
         </tbody>
       </table>
+      </div>
 
       <Modal open={open} onClose={() => setOpen(false)} title={`Rounds behind “${spot.name}” (${spot.side})`} wide>
         <p className="muted small">
           {fs.rounds} of {spot.rounds} rounds match the current filters. Each row is one round in which a player used this spot. Time is seconds into the round (negative = buy phase).
         </p>
         <div className="scrollbox">
+          <div className="tscroll" tabIndex={0} role="region" aria-label="Rounds behind this spot">
           <table className="table compact">
             <thead><tr><th>Game</th><th>Round</th><th>Player</th><th>Ability</th><th>Time</th></tr></thead>
             <tbody>
@@ -106,6 +111,7 @@ export function SpotDetail({ fs, file }: { fs: FilteredSpot | undefined; file: S
               })}
             </tbody>
           </table>
+          </div>
         </div>
       </Modal>
     </Card>

@@ -298,4 +298,6 @@ export interface TrackRecordFile {
   howTested: string;
   hitRule: string;
   matches: TrackMatch[];
+  /** Every scouted team in every game, same method; gap = points over the league guess, 95% range by game resampling. */
+  allTeams?: { hits: number; leagueHits: number; total: number; games: number; gap: number; gapLo: number; gapHi: number };
 }

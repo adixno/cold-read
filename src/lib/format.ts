@@ -14,7 +14,7 @@ export const LABELS: Record<Label, { text: string; blurb: string }> = {
   },
   too_few: {
     text: 'Too few rounds',
-    blurb: 'Not enough of their own rounds to say. Check early in the match.',
+    blurb: 'Not enough of their own rounds to say yet. Prepare for the map.',
   },
 };
 

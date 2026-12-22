@@ -21,7 +21,7 @@ export function RoundPanel({ match, round, events, current, playing, onToggle, f
   return (
     <div className="roundpanel">
       <div className="rp-head">
-        <b>Round {round}</b>
+        <h2 className="rp-title">Round {round}</h2>
         <span>{r.homeSide === 'attack' ? 'Attack' : 'Defence'} · {r.winner === 'home' ? 'won' : 'lost'}</span>
         <button type="button" className="btn primary cut swap" aria-pressed={playing} onClick={onToggle}>
           <span className={`glyph ${playing ? 'stop' : 'play'}`} aria-hidden="true" />

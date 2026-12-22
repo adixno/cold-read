@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { IndexLoader } from './lib/data';
 import { Layout } from './components/Layout';
 import { ErrorBox, Loading } from './components/ui';
@@ -7,7 +7,6 @@ import BeforeMatch from './pages/BeforeMatch';
 import AfterMatch from './pages/AfterMatch';
 import Report from './pages/Report';
 import Methodology from './pages/Methodology';
-import TrackRecord from './pages/TrackRecord';
 import DemoGuide from './pages/DemoGuide';
 
 export default function App() {
@@ -22,7 +21,7 @@ export default function App() {
               <Route path="after" element={<AfterMatch />} />
               <Route path="report" element={<Report />} />
               <Route path="methodology" element={<Methodology />} />
-              <Route path="track-record" element={<TrackRecord />} />
+              <Route path="track-record" element={<ToTrack />} />
               <Route path="demo" element={<DemoGuide />} />
               <Route path="*" element={<Home />} />
             </Route>
@@ -31,4 +30,10 @@ export default function App() {
       </IndexLoader>
     </BrowserRouter>
   );
+}
+
+/** Old Track record links land on its section in Method, keeping ?state= and other query values. */
+function ToTrack() {
+  const { search } = useLocation();
+  return <Navigate to={`/methodology${search}#track`} replace />;
 }

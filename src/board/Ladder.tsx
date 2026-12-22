@@ -47,7 +47,7 @@ export function Ladder({ rounds, selected, onSelect, marks }: {
           <button
             type="button" role="option" data-r={r.n} className="rung"
             aria-selected={r.n === selected} tabIndex={r.n === selected ? 0 : -1}
-            aria-label={`Round ${r.n}, ${r.side}, ${r.won ? 'won' : 'lost'}${marks[r.n] ? ', repeated spot' : ''}`}
+            aria-label={`Round ${r.n}, ${r.side}, ${r.won ? 'W, won' : 'L, lost'}${marks[r.n] ? ', repeated spot' : ''}`}
             onClick={() => onSelect(r.n, 'pointer')}
           >
             <span className="n cond">{r.n}</span>

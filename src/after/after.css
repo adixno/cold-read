@@ -22,7 +22,7 @@
 .rd { position: absolute; width: 21px; height: 21px; margin: -10.5px 0 0 -10.5px; border-radius: 50%; opacity: 0; transform: translateY(-10px) scale(.9); transition: opacity 200ms ease, transform 300ms var(--ease); }
 .rd.in { opacity: 1; transform: none; }
 .rd.hit { background: var(--read); box-shadow: 0 0 0 2px var(--bg), 0 1px 3px var(--read-shadow); }
-.rd.miss { width: 18px; height: 18px; margin: -9px 0 0 -9px; background: #3a3732; box-shadow: 0 0 0 1px rgba(236,232,225,.25); }
+.rd.miss { width: 18px; height: 18px; margin: -9px 0 0 -9px; background: #6a665f; box-shadow: 0 0 0 1px rgba(236,232,225,.25); }
 .rd .lbl { position: absolute; inset: 0; z-index: 5; border-radius: 50%; background: inherit; display: grid; place-items: center; font-size: 11px; font-weight: 700; font-stretch: 75%; color: var(--bg); }
 .rd.miss .lbl { font-size: 11px; color: var(--t1); }
 .who { position: absolute; display: flex; align-items: center; gap: 10px; background: rgb(18,17,16); padding: 8px 12px 8px 8px; clip-path: var(--cut); opacity: 0; transition: opacity 180ms ease; z-index: 3; }
@@ -59,7 +59,7 @@
 /* Round panel */
 .roundpanel { border-top: 1px solid var(--rule); padding-top: 24px; margin-top: 16px; display: flex; flex-direction: column; min-height: 0; }
 .rp-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-.rp-head b { font-weight: 600; font-size: 16px; }
+.rp-head .rp-title { font-weight: 600; font-size: 16px; margin: 0; }
 .rp-head > span { color: var(--t2); font-size: 13px; }
 .rp-head .btn { margin-left: auto; }
 .btn.primary { background: var(--t1); color: var(--bg); border: 0; font-weight: 600; }

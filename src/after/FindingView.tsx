@@ -10,8 +10,8 @@ import { Roll } from '../board/Roll';
 import { clock, findingRing } from './model';
 
 /**
- * The finding reveal (design doc §6 Motion, §7.1): the ring draws itself (520 ms), then every round of the half lands
- * in round order (120 ms apart) and the count rolls up as yellow dots land. Dots stay at their true positions; only
+ * The finding reveal (design doc §6 Motion, §7.1): the ring draws itself (280 ms) while every round of the half lands
+ * in round order (from 80 ms, 25 ms apart, so 12 rounds are done by ~450 ms: coaches flick between findings) and the count rolls up as yellow dots land. Dots stay at their true positions; only
  * dots that overlap show one list of their round numbers below them instead of their own labels.
  * Must be rendered inside a MapCanvas.
  */
@@ -28,7 +28,7 @@ export function FindingView({ finding, player, animate }: { finding: Finding; pl
   useEffect(() => {
     if (!animate) { setLanded(pts.length); return; }
     setLanded(0);
-    const ids = pts.map((_, k) => window.setTimeout(() => setLanded(k + 1), 560 + k * 120));
+    const ids = pts.map((_, k) => window.setTimeout(() => setLanded(k + 1), 80 + k * 25));
     return () => ids.forEach((id) => window.clearTimeout(id));
   }, [animate, finding]); // eslint-disable-line react-hooks/exhaustive-deps
 
