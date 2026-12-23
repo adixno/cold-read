@@ -89,6 +89,19 @@
 @media (prefers-reduced-motion: reduce) { .fmore-btn svg, .tick svg, .fopt, .spotlist .row { transition: none; } }
 .standard li, .standard p { text-wrap: pretty; }
 
+/* where the Operator is held: map beside the counts, across the whole board */
+.opmap { grid-column: 1 / -1; margin: 0; }
+.opmap-body { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 32px 48px; align-items: start; }
+.opmap .lead { font-size: 17px; line-height: 1.45; margin: 0 0 8px; text-wrap: pretty; }
+.opmap .pick { display: flex; flex-wrap: wrap; align-items: end; gap: 16px 24px; margin-bottom: 24px; }
+.opmap .pick label { display: flex; flex-direction: column; gap: 8px; font-size: 13px; font-weight: 500; color: var(--t2); }
+.opdot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--t1); box-shadow: 0 0 0 1.5px var(--bg); opacity: .8; z-index: 2; }
+.opmap .now { background: var(--s2); color: var(--t1); }
+.opmap td b { font-size: 16px; font-stretch: 75%; }
+.opmap .small { margin: 0 0 16px; }
+@media (max-width: 699px) { .opmap td span { display: block; } } /* count above share, the same in every row */
+@media (max-width: 999px) { .opmap-body { grid-template-columns: minmax(0, 1fr); } }
+
 /* link from the selected spot to its details, which sit below the board */
 .to-detail { display: block; margin-top: 16px; color: var(--t2); font-size: 14px; text-underline-offset: 3px; }
 .to-detail:hover { color: var(--t1); }

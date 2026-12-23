@@ -36,7 +36,7 @@ export function OperatorPanel({ operator, map, maps }: { operator: Operator; map
       <p className="muted small">
         Who held the Operator after the buy phase, and in what share of rounds.
         Team buys an Operator in {pct(operator.teamRate.attack)} of attack rounds and {pct(operator.teamRate.defence)} of defence rounds
-        ({operator.totalRounds} rounds, all maps). Descriptive only: no angle or position claims.
+        ({operator.totalRounds} rounds, all maps). Counts of past rounds, not a prediction.
       </p>
       <div className="tscroll" tabIndex={0} role="region" aria-label="Operator players">{/* scrolls inside on narrow screens instead of clipping */}
       <table className="table">

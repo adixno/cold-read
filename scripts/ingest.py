@@ -9,7 +9,7 @@ The Vite dev/preview server serves STL_OUT_DIR/data at /local/. Nothing here is 
 Scope: VCT Americas 2025 (Kickoff, Stage 1, Stage 2). Home team = Cloud9. Opponents = every other team in scope.
 Run:  python scripts/ingest.py            (needs: pip install zstandard)
 """
-import bisect, csv, json, math, os, random, re, sys, time, collections, hashlib
+import bisect, csv, json, math, os, random, re, subprocess, sys, time, collections, hashlib
 from datetime import datetime
 from pathlib import Path
 
@@ -201,6 +201,14 @@ for i, s in enumerate(series):
     if (i + 1) % 20 == 0:
         print(f'  stage A {i+1}/{len(series)}  ({time.time()-t0:.0f}s)')
 print(f'stage A done: {len(rounds_by_game)} games with rounds ({time.time()-t0:.0f}s)')
+
+# where each Operator holder stood (scripts/operator_tracks.py, several series at once)
+op_file = {s['series_id']: CACHE / f"op_{s['series_id']}.json" for s in series}
+todo = [[str(DATA / f'val/events_{sid}_grid.jsonl.zst'), str(f)] for sid, f in op_file.items() if not f.exists()]
+if todo: subprocess.run([sys.executable, '-I', str(Path(__file__).resolve().parent / 'operator_tracks.py')], input=json.dumps(todo), text=True, check=True)
+op_tracks = {}  # gid -> round -> player id -> window -> [x, y]
+for f in op_file.values(): op_tracks.update(json.loads(f.read_text(encoding='utf-8')))
+print(f'operator tracks: {len(todo)} series read ({time.time()-t0:.0f}s)')
 
 # map frame: common square bounds per map (aspect preserved), median over games
 map_frame = {}
@@ -465,6 +473,19 @@ def operator_block(team, m, gids):
     top = team_op_rounds[(team, m)]
     return {'teamRate': {'attack': r3(top['attack'] / A), 'defence': r3(top['defence'] / D)}, 'totalRounds': sum(sum(v.values()) for (t_, m_), v in team_rounds_by_map.items() if t_ == team), 'players': players[:5]}
 
+def operator_holds(team, m, gids, gno):
+    """One row per Operator round, player and time window: where the holder stood."""
+    out = []
+    for gid in gids:
+        for rr, side in team_rounds(gid, team):
+            for pid, windows in op_tracks.get(gid, {}).get(str(rr['n']), {}).items():
+                pl = roster[gid].get(pid)
+                if not pl or pl['team'] != team: continue
+                for w, (px, py) in windows.items():
+                    x, y = norm(m, px, py)
+                    out.append({'g': gno[gid], 'r': rr['n'], 'side': side, 'player': pl['name'], 'time': w, 'x': r3(x), 'y': r3(y), 'spot': cell(x, y, m)})
+    return out
+
 def dstr(gid): return gstart[gid][:10]
 
 def games_list(team, gids, gno):
@@ -503,7 +524,7 @@ for tid in opponents:
         opp_games_on_map[tid][m] = len(gids)
         if not gids: continue
         body = scouting_for(tid, m, gids)
-        body.update({'opponentId': f'team-{tid}', 'mapId': m, 'operator': operator_block(tid, m, gids)})
+        body.update({'opponentId': f'team-{tid}', 'mapId': m, 'operator': {**operator_block(tid, m, gids), 'holds': operator_holds(tid, m, gids, {gid: i + 1 for i, gid in enumerate(gids)})}})
         (DATA_OUT / 'scouting' / f'team-{tid}_{m}.json').write_text(json.dumps(body, separators=(',', ':')), encoding='utf-8')
         n_files += 1
 print(f'scouting files: {n_files} ({time.time()-t0:.0f}s)')

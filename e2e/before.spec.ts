@@ -150,3 +150,16 @@ test('before: on a phone the filters come first, then the map, then the list, on
   await expect(page.locator('#who')).toBeHidden();
   await expect(more).toContainText('Setup, Everyone, all times'); // folded filters still say what is on
 });
+
+test('before: the Operator map shows a dot per round, and its counts follow the time window', async ({ page }) => {
+  await page.goto(URL);
+  const card = page.locator('.opmap');
+  await expect(card.getByRole('heading', { name: 'Where they hold the Operator on defence' })).toBeVisible();
+  const seen = async (col: number) => Number(await card.locator('tbody tr').last().locator('td').nth(col).textContent());
+  await expect(card.locator('.opdot')).toHaveCount(await seen(0));
+  await expect(card.locator('.lead')).toContainText(`of ${await seen(0)} rounds on defence in the first 20 seconds.`);
+  await card.getByRole('button', { name: '20–40 s' }).click();
+  await expect(card.locator('.opdot')).toHaveCount(await seen(1));
+  await page.getByRole('radio', { name: 'Attack' }).click();
+  await expect(card.getByRole('heading', { name: 'Where they hold the Operator on attack' })).toBeVisible();
+});

@@ -122,6 +122,19 @@ export interface Operator {
   teamRate: { attack: number; defence: number };
   totalRounds: number;
   players: OperatorPlayer[];
+  holds: OperatorHold[];
+}
+
+/** Where an Operator holder stood in one round and time window: whoever had it when the buy phase ended, until they died. */
+export interface OperatorHold {
+  g: number;
+  r: number;
+  side: Side;
+  player: string;
+  time: Exclude<TimeBucket, 'buy'>;
+  x: number; // 0..1 of the minimap
+  y: number;
+  spot: string; // nearest callout
 }
 
 export interface GameInfo {

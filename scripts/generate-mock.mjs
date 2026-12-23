@@ -278,10 +278,34 @@ function operatorFor(opp) {
   return { teamRate: { attack: r3(0.55 + rnd() * 0.1), defence: r3(0.62 + rnd() * 0.1) }, totalRounds, players };
 }
 
+// Where the holder stood, per Operator round and time window. Its own random stream, so the rest of the demo stays the same.
+function holdsFor(opp, map, operator) {
+  const rnd = mulberry32(hash(`${opp.id}-${map.id}-holds`));
+  const md = loadMap(map.id);
+  const free = shuffle(Array.from({ length: opp.gamesOnMap[map.id] * 24 }, (_, i) => i), rnd); // one holder per round
+  const out = [];
+  for (const p of operator.players) {
+    const fav = { attack: shuffle(md.attackSide, rnd).slice(0, 4), defence: shuffle(md.defenceSide, rnd).slice(0, 4) };
+    for (const slot of free.splice(0, p.byMap[map.id].rounds)) {
+      const r = (slot % 24) + 1;
+      const side = r <= 12 ? 'defence' : 'attack';
+      const aliveFor = rnd();
+      for (const [time, survives, weights] of [['t0_20', 1, [10, 3, 2, 1]], ['t20_40', 0.75, [4, 5, 3, 2]], ['t40p', 0.45, [2, 3, 4, 4]]]) {
+        if (aliveFor > survives) break;
+        const c = pickWeighted(fav[side], weights, rnd);
+        const { x, y } = jitterOnFloor(md, c.x, c.y, rnd);
+        const spot = md.callouts.reduce((a, b) => ((b.x - x) ** 2 + (b.y - y) ** 2 < (a.x - x) ** 2 + (a.y - y) ** 2 ? b : a)).name;
+        out.push({ g: Math.floor(slot / 24) + 1, r, side, player: p.name, time, x, y, spot });
+      }
+    }
+  }
+  return out;
+}
+
 for (const opp of OPPS) {
   const operator = operatorFor(opp);
   for (const map of MAPS) {
-    write(`scouting/${opp.id}_${map.id}.json`, { opponentId: opp.id, mapId: map.id, ...buildScouting(opp, map), operator });
+    write(`scouting/${opp.id}_${map.id}.json`, { opponentId: opp.id, mapId: map.id, ...buildScouting(opp, map), operator: { ...operator, holds: holdsFor(opp, map, operator) } });
   }
 }
 
@@ -546,67 +570,7 @@ write('index.json', {
   },
 }, 1);
 
-// ---------------------------------------------------------------- methodology
-write('methodology.json', {
-  findings: [
-    {
-      id: 'blend', title: 'League average + team history beats league average alone',
-      value: '+3.2 pts', interval: '95% range +2.7 to +3.7',
-      detail: 'Share of a team’s sentinel casts landing in the predicted top 5 spots: 34.2% vs 31.0% (5,386 cases). Tuned on 2025 games, scored once on 2026 games (all series in the GRID data).',
-      status: 'pending_verification', numbers: { lo: 2.7, hi: 3.7, point: 3.2 },
-    },
-    {
-      id: 'thin', title: 'Same, for teams with under 5 earlier games on the map',
-      value: '+2.3 pts', interval: '95% range +1.8 to +2.9',
-      detail: '32.6% vs 30.2% (3,554 cases).',
-      status: 'pending_verification', numbers: { lo: 1.8, hi: 2.9, point: 2.3 },
-    },
-    {
-      id: 'reuse', title: 'A spot used in 4+ of a half’s first 6 rounds is used again later that half',
-      value: '51% vs 15%', detail: 'Observed reuse rate vs the league rate for the same spot. Drives the After Match flags.',
-      status: 'pending_verification',
-    },
-  ],
-  dropped: [
-    { name: 'Style twins (teams that play alike)', result: 'Worse than the league average, and no better than picking 3 random teams.' },
-    { name: 'Player history from old teams', result: '+0.7 pts [+0.4, +0.9] on top of team history. Real but below the +1 pt bar set before testing.', numbers: { lo: 0.4, hi: 0.9, point: 0.7, bar: 1 } },
-    { name: 'Guess First drill', result: 'A team’s own usual answer predicted its next game worse than the league’s on 9 of 10 questions.' },
-    { name: 'Weighting recent games more', result: 'Tested and dropped.' },
-    { name: 'Per-player lock-in score', result: 'Tested and dropped.' },
-  ],
-  limitations: [
-    'No in-match use. The 2026 Game Changers rules lock the coach’s view and ban notes and devices from the match area. Cold Read is for prep and review only.',
-    'Positions exist only when something happens (an ability, damage, a kill), so the minimap shows dots, not movement.',
-    'We know where an ability was cast from, not where it landed.',
-    'The Operator panel only describes. A team’s usual Op spot predicted the next game worse than the league average, so there are no Op angle claims.',
-    'VCT Americas 2025 positions are recorded once per second instead of five times.',
-    'Repeating a spot is not automatically a mistake. Cold Read flags the pattern; it does not claim it caused a loss unless the cost test passes.',
-  ],
-  steps: [
-    { title: 'League average', body: 'What most teams do on a map and side. The default guess.' },
-    { title: 'Team history', body: 'This team’s own past rounds on this map and side.' },
-    { title: 'Blend', body: 'Start from the league average and adjust it with the team’s history instead of replacing it.' },
-    { title: 'Labels', body: 'Their habit, Standard or Too few rounds, always shown with the round count.' },
-    { title: 'Backtest', body: 'Pretend it is the day before each past match and use only earlier data. Tuned on 2025 games and scored once on 2026 games, across all 857 series in the GRID data (Game Changers and VCT). Attack and defence are kept separate.' },
-  ],
-  dataFacts: [
-    { label: 'Matches in the source data', value: '857 (about 2,000 maps), 2025 and 2026' },
-    { label: 'Circuits', value: 'About 85% Game Changers; the rest VCT Americas 2025 and Masters Toronto' },
-    { label: 'Position snapshots', value: 'About 78 per round, on every ability, damage and kill event' },
-    { label: 'Not in the data', value: 'Where utility lands, player roles (IGL, entry) and buy events' },
-    { label: 'Rounds used in the Guess First test', value: '40,635' },
-    { label: 'Maps with a thin opponent history', value: '18 of 21 Cloud9 GC maps and 31 of 45 Cloud9 VCT maps had fewer than 5 earlier games' },
-  ],
-  labelRules: [
-    { label: 'habit', rule: 'Demo rule: enough rounds (8 with 5+ games on the map, 12 with 3-4 games), at least 10 points above the league share and at least 1.4 times the league share.' },
-    { label: 'standard', rule: 'Enough rounds, but the team’s share is within the league’s range.' },
-    { label: 'too_few', rule: 'Fewer rounds than the minimum, or fewer than 3 earlier games on the map: not enough of their own rounds to say.' },
-  ],
-  persistence: {
-    observed: '51%', league: '15%',
-    caveat: 'This shows that spot choice persists within a half. A player with a strong personal favourite would show it too, so the 15% league rate may overstate how surprising it is. It does not show an opponent could read it live.',
-  },
-}, 1);
+// public/data/methodology.json is written by hand (it is text, not demo data), so it is not generated here.
 
 // ---------------------------------------------------------------- track record
 {

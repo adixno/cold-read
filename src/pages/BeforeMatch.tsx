@@ -11,6 +11,7 @@ import { Board } from '../board/Board';
 import { MapCanvas } from '../board/MapCanvas';
 import { ErrorBox, Segmented } from '../components/ui';
 import { OperatorPanel } from '../components/OperatorPanel';
+import { OperatorMap } from '../before/OperatorMap';
 import { SpotDetail } from '../components/SpotDetail';
 import { FiltersColumn } from '../before/FiltersColumn';
 import { SpotList } from '../before/SpotList';
@@ -148,6 +149,7 @@ export default function BeforeMatch() {
             <p className="muted">Where not to spend prep time: they play it like the league does.</p>
             {data.standard.length === 0 ? <p className="muted">Nothing marked standard with enough rounds.</p> : <ul className="plain">{data.standard.map((s) => <li key={s}>{s}</li>)}</ul>}
           </section>
+          <OperatorMap holds={data.operator.holds} side={side} map={map} team={opp.name} />
         </div>
       }
     />

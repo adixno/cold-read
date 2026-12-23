@@ -21,7 +21,8 @@ spot gets one of three labels:
 - **Too few rounds:** not enough evidence to say.
 
 Coaches filter by side, utility type, player or agent, and time in the round. Picking a spot shows the rounds behind it.
-An Operator panel shows who holds the weapon, how often, and on which side. One click makes a printable page per map.
+An Operator panel shows who holds the weapon, how often, and on which side, and a map shows where they stand with it in the
+first 20 seconds, from 20 to 40, and later. One click makes a printable page per map.
 
 **After the match** turns the same question on Cloud9. It lists every place where one of our players repeated a setup or a
 standing spot in three or more rounds of the same half, then shows those rounds on the map and replays them.
@@ -43,6 +44,10 @@ These come from the VCT Americas 2025 matches in the GRID data.
 the round, and can skip preparing for C Window. Part of the gap is agent choice, since MIBR had a Cypher in every one of
 these games and not every team does.
 
+**KRÜ's Operator on Icebox, defence (5 games).** keznit held it at B Yellow in 10 of 18 rounds in the first 20 seconds. From
+20 to 40 seconds that drops to 3 of 17. So B Yellow is worth checking early, and later in the round the same player
+was spread over several places.
+
 **Scouting ourselves on Icebox.** On 18 April 2025 against G2, neT set up at Mid Boiler in 11 of the 12 defence rounds of
 the first half. Eight days later, against Evil Geniuses, it was 11 of 12 again. Mid Boiler is a common place for a
 Killjoy turret, so this is not a mistake by itself. It is something the next opponent can count on, and now the coach
@@ -52,12 +57,14 @@ knows it too.
 
 1. `scripts/ingest.py` reads the GRID event files and the ability supplement: 106 series, 265 maps, 5,559 rounds and
    134,142 ability casts.
-2. For each opponent, map, side and utility type, nearby casts are grouped into spots and named after the closest callout.
-3. Each spot gets two numbers: the share of the team's rounds that used it, and the same share for every other team.
-4. A spot is a habit when it has enough rounds (8 with five or more games on the map, 12 with three or four), is at least
+2. For the Operator, `scripts/operator_tracks.py` follows whoever has it when the buy phase ends, until they die, and notes
+   where they stood at about 10, 30 and 50 seconds.
+3. For each opponent, map, side and utility type, nearby casts are grouped into spots and named after the closest callout.
+4. Each spot gets two numbers: the share of the team's rounds that used it, and the same share for every other team.
+5. A spot is a habit when it has enough rounds (8 with five or more games on the map, 12 with three or four), is at least
    10 points above the league, and is at least 1.4 times the league's share. With fewer than three games on a map, no spot
    can be called a habit.
-5. The website only reads the resulting files. There is no server, so it opens fast and has nothing to break on match day.
+6. The website only reads the resulting files. There is no server, so it opens fast and has nothing to break on match day.
 
 ## Does it hold up?
 
@@ -84,11 +91,13 @@ These sounded good and failed their tests, so they are not in the product:
 - **Teams that play alike** as a stand-in for missing data. Worse than the league average.
 - **A player's history on earlier teams.** It helped by 0.7 points, below the 1 point I had asked for in advance.
 - **Weighting recent games more.** No real difference.
-- **Predicting Operator angles.** A team's usual Operator spot predicted the next game worse than the league average.
+- **Predicting Operator spots.** A team's usual Operator spot predicted the next game worse than the league average. The
+  Operator map therefore shows counts from past rounds and makes no prediction.
 
 ## Limits
 
 - The data says where a player stood when casting, not where the ability landed.
+- Weapon swaps during a round are not in the data, so the Operator map can miss one that was picked up or handed over.
 - Positions exist only when something happens, so the replay shows points, not movement.
 - It is for prep and review. The 2026 Game Changers rules don't allow devices or notes in the match area.
 - The public demo uses invented teams, because the GRID data can't be republished. The README explains how to run the real
@@ -96,7 +105,7 @@ These sounded good and failed their tests, so they are not in the product:
 
 ## Tools
 
-- **WebStorm** is the project's IDE. The repository opens as a WebStorm project with shared run configurations for the dev
+- **WebStorm**: the repository opens as a WebStorm project with shared run configurations for the dev
   server, unit tests, browser tests, production build and demo data.
 - **Claude Code** wrote most of the code. I set the direction, picked layouts from mockups and decided what to drop.
   [The daily log](AI_WORKFLOW.md) has the details.

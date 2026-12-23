@@ -9,4 +9,4 @@ One line per day.
 - 2026-12-18: AI review passes on wording, empty states and plurals; MIT licence and the GitHub Pages demo build.
 - 2026-12-21: WebStorm run configurations committed (dev server, unit tests, browser tests, build, demo data). A league-average baseline added next to every past prediction, to check the tool against the lazy guess.
 - 2026-12-22: Six AI reviewers, each with one brief (motion, accessibility, performance, mobile, statistics, interface). The statistics pass found that the past-match check was using later games; it was fixed and the numbers re-run.
-- 2026-12-23: Phone filters moved above the map, after comparing two mockups. A new browser test caught a label running out of its button before it shipped.
+- 2026-12-23: Phone filters moved above the map, after comparing two mockups. A new browser test caught a label running out of its button before it shipped. The official rules were re-read against the app, which led to the Operator map: where the holder stands, by time in the round.

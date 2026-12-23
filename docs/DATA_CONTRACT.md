@@ -18,6 +18,7 @@ Conventions the frontend assumes (please confirm or change):
 - `Spot.leagueRows` slices the league share by agent, ability and time bucket, so the league map follows the same filters. A player filter uses that player’s agent (from `ScoutingFile.roster`).
 - `ScoutingFile.rule` documents the demo label rule (minimum rounds by games on the map). Teams with fewer than 3 earlier games are always `too_few`.
 - `ScoutingFile.games` lists the earlier games the rounds come from.
+- `Operator.holds` has one row per Operator round, player and time window (`t0_20`, `t20_40`, `t40p`): where the holder stood at the snapshot nearest 10, 30 or 50 s, and the nearest callout. The holder is whoever had the Operator when the buy phase ended, until they died.
 - Time buckets: `buy`, `t0_20`, `t20_40`, `t40p`.
 - `RoundData.half` is 1, 2 or 3 (overtime). Round data also carries `operator` holders, `spike` (plant site/time/outcome) and `endReason`.
 - Timeline flags (`TimelineCell.flag`) are supplied, using the rule "spot already used 3+ times that half" (so `nth >= 4`). Halves are rounds 1-12 and 13+.

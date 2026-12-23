@@ -66,7 +66,7 @@
   "No in-match use. The 2026 Game Changers rules lock the coach’s view and ban notes and devices from the match area. Cold Read is for prep and review only.",
   "Positions exist only when something happens (an ability, damage, a kill), so the minimap shows dots, not movement.",
   "We know where an ability was cast from, not where it landed.",
-  "The Operator panel only describes. A team’s usual Op spot predicted the next game worse than the league average, so there are no Op angle claims.",
+  "The Operator map counts where the holder stood in past rounds. It does not predict: a team’s usual Op spot predicted the next game worse than the league average. The holder is whoever had the Operator when the buy phase ended, followed until they died; the data does not log mid-round swaps.",
   "VCT Americas 2025 positions are recorded once per second instead of five times.",
   "Repeating a spot is not automatically a mistake. Cold Read flags the pattern; it does not claim it caused a loss unless the cost test passes."
  ],
