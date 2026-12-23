@@ -3,6 +3,9 @@
 A VALORANT review and scouting tool for coaches, built for Cloud9 x JetBrains "Sky's The Limit" 2026 (Category 1).
 Every claim on screen shows the rounds it rests on.
 
+**[Open the live demo](https://adixno.github.io/cold-read/)** (fabricated data, no install) ·
+[Write-up: the problem, the method, what was tested](docs/WRITE_UP.md) · [How AI was used](docs/AI_WORKFLOW.md)
+
 - **After the match:** where our own team got readable. A finding is one player using the same setup or standing
   spot in 3 or more rounds of one half; pick it to see every round of that half on the map, then replay any round.
 - **Before the match:** how an opponent plays a map, side by side with the league. Each spot is labelled
@@ -80,7 +83,12 @@ python3 -I scripts/map-floor.py
 
 ## Licence
 
-Code: MIT, see [LICENSE](LICENSE). Minimaps, callouts and agent icons come from valorant-api.com. Cold Read is not endorsed by Riot Games.
+Code: MIT, see [LICENSE](LICENSE). Minimaps, callouts and agent icons come from valorant-api.com. Match data is provided by GRID and is not in this
+repository.
+
+Cold Read isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially
+involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or
+registered trademarks of Riot Games, Inc.
 
 ## Credits
 

@@ -45,3 +45,27 @@ test('/before: the Operator table fits at 390px', async ({ page }) => {
   const [client, scroll] = await page.locator('.before-below .card .tscroll').first().evaluate((t) => [t.clientWidth, t.scrollWidth]);
   expect(scroll).toBeLessThanOrEqual(client);
 });
+
+// Filter buttons sit in a grid on phones: no label or count may run out of its button.
+for (const width of [320, 390, 699]) {
+  test(`/before: filter labels fit their buttons at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/before', { waitUntil: 'networkidle' });
+    await page.locator('.fmore-btn').click();
+    expect(await page.locator('.fopt').evaluateAll((b) => b.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent))).toEqual([]);
+  });
+}
+
+// Home and the boards share their left and right edges.
+for (const [width, height] of [[1366, 768], [1920, 1080], [2560, 1440]]) {
+  test(`Home lines up with Before at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const home = [(await page.locator('.homepage h1').boundingBox())!, (await page.locator('.home-map').boundingBox())!];
+    await page.goto('/before', { waitUntil: 'networkidle' });
+    const board = [(await page.locator('.board-map').boundingBox())!, (await page.locator('.board-side').boundingBox())!];
+    expect(Math.abs(home[0].x - board[0].x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(home[1].x + home[1].width - board[1].x - board[1].width)).toBeLessThanOrEqual(1);
+  });
+}

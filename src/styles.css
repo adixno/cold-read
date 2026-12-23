@@ -33,6 +33,7 @@ a { color: var(--t1); }
 .statusbar a:hover { color: var(--t1); }
 .statusbar .inline-logo { display: inline-flex; align-items: center; gap: 8px; color: var(--t2); font-weight: 600; }
 .statusbar > :nth-last-child(2) { margin-left: auto; }
+.statusbar .legal { flex-basis: 100%; margin: 0; font-size: 12px; text-wrap: pretty; }
 @media (max-width: 699px) { .statusbar { padding: 16px; } .statusbar > :nth-last-child(2) { margin-left: 0; } }
 .demo-menu { position: relative; font-size: 14px; }
 .demo-menu summary { cursor: pointer; padding: 4px 10px; border: 1px solid var(--rule); list-style: none; }

@@ -29,6 +29,7 @@
 }
 @media (max-width: 699px) {
   .board { grid-template-columns: minmax(0, 1fr); justify-content: stretch; grid-template-areas: "head" "side" "map" "col" "below"; padding: 16px; gap: 20px; }
+  .board.col-first { grid-template-areas: "head" "col" "map" "side" "below"; }
 }
 
 /* Map canvas */

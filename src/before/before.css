@@ -14,9 +14,10 @@
 @media (prefers-reduced-motion: reduce) { .sm { transition: none; } }
 
 /* filters column (design doc §7.2, §9): one tab stop per group; generous spacing (plan 2 Global Constraints) */
-.fcol { display: flex; flex-direction: column; }
+.fcol, .fmore { display: flex; flex-direction: column; }
 .fh { font-size: 13px; font-weight: 600; color: var(--t2); margin: 28px 0 10px; }
-.fh:first-child { margin-top: 0; }
+.fcol > .fh:first-child { margin-top: 0; }
+.fmore-btn { display: none; }
 .fgroup { display: flex; flex-direction: column; gap: 4px; }
 .fgroup.sub { padding-left: 14px; margin-top: 6px; }
 .fopt { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 0; background: none; color: var(--t1); font: inherit; font-size: 14px; text-align: left; cursor: pointer; white-space: nowrap; transition: background-color 120ms ease; }
@@ -34,6 +35,26 @@
 .fopt.on .tick svg { stroke-dashoffset: 0; }
 .fselect { width: 100%; }
 .freset { margin-top: 32px; align-self: flex-start; }
+
+/* phones: the filters sit above the map, so Side and Utility are compact grids and the rest folds behind one row */
+@media (max-width: 699px) {
+  .fcol { gap: 8px; }
+  .fcol > .fh { display: none; } /* each group carries its own name */
+  .fcol .fgroup { display: grid; grid-template-columns: repeat(auto-fit, minmax(106px, 1fr)); gap: 4px; }
+  .fcol .fgroup.sub { padding-left: 0; margin-top: 0; grid-template-columns: auto 1fr 1fr; } /* "Setup and used" is the long one */
+  .fcol .fgroup[role="group"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* a tick box needs a wider button */
+  .fopt { min-height: 44px; background: var(--s1); gap: 6px; }
+  .fopt[role="radio"].on { background: var(--t1); color: var(--bg); box-shadow: none; }
+  .fopt[role="radio"].on .n { color: var(--bg); }
+  .fmore-btn { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 7px 10px; border: 1px solid var(--rule); background: none; color: var(--t1); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+  .fmore-btn > span:first-child { flex: none; }
+  .fmore-btn .picked { flex: 1; min-width: 0; text-align: right; color: var(--t2); overflow-wrap: anywhere; }
+  .fmore-btn svg { width: 12px; height: 12px; flex: none; fill: none; stroke: var(--t2); stroke-width: 1.5; transition: transform 150ms var(--ease); }
+  .fmore-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .fmore:not(.open) { display: none; }
+  .fmore .fh { margin: 16px 0 8px; }
+  .freset { margin-top: 16px; }
+}
 
 /* side panel */
 .board-side .note { color: var(--t1); background: var(--s2); padding: 12px 16px; margin: 20px 0 0; font-size: 14px; }
@@ -65,7 +86,7 @@
 .standard h2 { font-size: 18px; margin: 0 0 10px; }
 .standard > p { margin: 0 0 24px; }
 .standard li { margin-bottom: 14px; line-height: 1.55; }
-@media (prefers-reduced-motion: reduce) { .tick svg, .fopt, .spotlist .row { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .fmore-btn svg, .tick svg, .fopt, .spotlist .row { transition: none; } }
 .standard li, .standard p { text-wrap: pretty; }
 
 /* link from the selected spot to its details, which sit below the board */

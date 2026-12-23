@@ -147,7 +147,8 @@ export function Layout() {
         <NavLink to={{ pathname: '/report', search: q }}>Scouting report</NavLink>
         {dev && <NavLink to={{ pathname: '/demo', search: q }}>{index.demo ? 'Demo guide' : 'Use cases'}</NavLink>}
         <span>Prep and review only, not for use during a match</span>
-        <span>Cold Read is not endorsed by Riot Games</span>
+        {/* Riot's own wording (developer.riotgames.com/policies/general) */}
+        <p className="legal">Cold Read isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
       </footer>
       <HelpModal path={pathname} open={help} onClose={() => setHelp(false)} />
     </div>

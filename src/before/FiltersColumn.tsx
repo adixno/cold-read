@@ -1,5 +1,5 @@
 import './before.css';
-import type { KeyboardEvent } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import type { Category, Side, TimeBucket, Use } from '../types';
 import { TIME_BUCKETS } from '../types';
 import type { FacetOptions, Filters } from '../lib/filters';
@@ -57,6 +57,12 @@ export function FiltersColumn({ facets, filters, side, defaultCat, onSide, onCha
   const who = filters.player !== 'all' ? `p:${filters.player}` : filters.agent !== 'all' ? `a:${filters.agent}` : 'all';
   const cat = filters.category;
   const allCount = Object.values(facets?.categories ?? {}).reduce((a, b) => a + b, 0);
+  const [open, setOpen] = useState(false); // phones only: wide screens always show every filter
+  const picked = [
+    cat === 'sentinel' && filters.use !== 'all' && (filters.use === 'setup' ? 'Setup' : 'Used'),
+    filters.player !== 'all' ? filters.player : filters.agent !== 'all' ? filters.agent : 'Everyone',
+    TIME_BUCKETS.filter((b) => filters.time.includes(b.id)).map((b) => b.label).join(', ') || 'all times',
+  ].filter(Boolean).join(', ');
   return (
     <div className="fcol">
       <h2 className="fh">Side</h2>
@@ -67,38 +73,45 @@ export function FiltersColumn({ facets, filters, side, defaultCat, onSide, onCha
       <Group label="Utility" kind="radio" onPick={(k) => onChange({ cat: k === defaultCat ? undefined : k, use: undefined, player: undefined, agent: undefined, ability: undefined })}
         items={[{ key: 'all', label: 'All utility', count: allCount, checked: cat === 'all' },
           ...CATS.map((c) => ({ key: c.id, label: c.label, count: facets?.categories[c.id] ?? 0, checked: cat === c.id, disabled: cat !== c.id && (facets?.categories[c.id] ?? 0) === 0 }))]} />
-      {cat === 'sentinel' && (
-        <Group label="Sentinel use" kind="radio" className="sub" onPick={(k) => onChange({ use: k === 'all' ? undefined : k })}
-          items={[
-            { key: 'all', label: 'Setup and used', checked: filters.use === 'all' },
-            ...(['setup', 'used'] as Use[]).map((u) => ({ key: u, label: u === 'setup' ? 'Setup' : 'Used', count: facets?.uses[u] ?? 0, checked: filters.use === u, disabled: filters.use !== u && (facets?.uses[u] ?? 0) === 0 })),
-          ]} />
-      )}
+      <button type="button" className="fmore-btn" aria-expanded={open} aria-controls="more-filters" onClick={() => setOpen(!open)}>
+        <span>{cat === 'sentinel' ? 'Setup, player and time' : 'Player and time'}</span>
+        <span className="picked">{picked}</span>
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" /></svg>
+      </button>
+      <div id="more-filters" className={`fmore${open ? ' open' : ''}`}>
+        {cat === 'sentinel' && (
+          <Group label="Sentinel use" kind="radio" className="sub" onPick={(k) => onChange({ use: k === 'all' ? undefined : k })}
+            items={[
+              { key: 'all', label: 'Setup and used', checked: filters.use === 'all' },
+              ...(['setup', 'used'] as Use[]).map((u) => ({ key: u, label: u === 'setup' ? 'Setup' : 'Used', count: facets?.uses[u] ?? 0, checked: filters.use === u, disabled: filters.use !== u && (facets?.uses[u] ?? 0) === 0 })),
+            ]} />
+        )}
 
-      <h2 className="fh"><label htmlFor="who">Player or agent</label></h2>
-      <select id="who" className="fselect" value={who} onChange={(e) => {
-        const v = e.target.value;
-        onChange({ player: v.startsWith('p:') ? v.slice(2) : undefined, agent: v.startsWith('a:') ? v.slice(2) : undefined });
-      }}>
-        <option value="all">Everyone</option>
-        {who.startsWith('p:') && !facets?.players.some((p) => `p:${p.value}` === who) && <option value={who}>{who.slice(2)} (0)</option>}
-        <optgroup label="Players">{facets?.players.map((p) => <option key={p.value} value={`p:${p.value}`}>{p.value} ({p.count})</option>)}</optgroup>
-        <optgroup label="Agents">{facets?.agents.map((a) => <option key={a.value} value={`a:${a.value}`}>{a.value} ({a.count})</option>)}</optgroup>
-      </select>
+        <h2 className="fh"><label htmlFor="who">Player or agent</label></h2>
+        <select id="who" className="fselect" value={who} onChange={(e) => {
+          const v = e.target.value;
+          onChange({ player: v.startsWith('p:') ? v.slice(2) : undefined, agent: v.startsWith('a:') ? v.slice(2) : undefined });
+        }}>
+          <option value="all">Everyone</option>
+          {who.startsWith('p:') && !facets?.players.some((p) => `p:${p.value}` === who) && <option value={who}>{who.slice(2)} (0)</option>}
+          <optgroup label="Players">{facets?.players.map((p) => <option key={p.value} value={`p:${p.value}`}>{p.value} ({p.count})</option>)}</optgroup>
+          <optgroup label="Agents">{facets?.agents.map((a) => <option key={a.value} value={`a:${a.value}`}>{a.value} ({a.count})</option>)}</optgroup>
+        </select>
 
-      <h2 className="fh">Time in round</h2>
-      <Group label="Time in round" kind="checkbox" onPick={(k) => {
-        const cur = new Set(filters.time);
-        cur.has(k as TimeBucket) ? cur.delete(k as TimeBucket) : cur.add(k as TimeBucket);
-        onChange({ time: [...cur].join(',') || undefined });
-      }}
-        items={TIME_BUCKETS.map((b) => {
-          const n = facets?.times[b.id] ?? 0;
-          const on = filters.time.includes(b.id);
-          return { key: b.id, label: b.label, count: n, checked: on, disabled: !on && n === 0 };
-        })} />
+        <h2 className="fh">Time in round</h2>
+        <Group label="Time in round" kind="checkbox" onPick={(k) => {
+          const cur = new Set(filters.time);
+          cur.has(k as TimeBucket) ? cur.delete(k as TimeBucket) : cur.add(k as TimeBucket);
+          onChange({ time: [...cur].join(',') || undefined });
+        }}
+          items={TIME_BUCKETS.map((b) => {
+            const n = facets?.times[b.id] ?? 0;
+            const on = filters.time.includes(b.id);
+            return { key: b.id, label: b.label, count: n, checked: on, disabled: !on && n === 0 };
+          })} />
 
-      <button type="button" className="btn freset" disabled={!active} onClick={onReset}>Reset filters</button>
+        <button type="button" className="btn freset" disabled={!active} onClick={onReset}>Reset filters</button>
+      </div>
     </div>
   );
 }

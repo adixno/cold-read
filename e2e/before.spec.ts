@@ -130,3 +130,23 @@ test('before: the last spot row is clear of the list-edge fade once scrolled to 
   const last = (await list.locator('.row').last().boundingBox())!;
   expect(last.y + last.height).toBeLessThanOrEqual(box.y + box.height - 24);
 });
+
+test('before: on a phone the filters come first, then the map, then the list, on screen and in the DOM', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(URL);
+  await expect(page.locator('.spotlist .row').first()).toBeVisible();
+  const order = await page.evaluate(() => {
+    const e = ['.board-col', '.board-map', '.board-side'].map((s) => document.querySelector(s)!);
+    const ok = (a: Element, b: Element) => a.getBoundingClientRect().bottom <= b.getBoundingClientRect().top && !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    return ok(e[0], e[1]) && ok(e[1], e[2]);
+  });
+  expect(order).toBe(true);
+  const more = page.getByRole('button', { name: /^Setup, player and time/ });
+  await expect(page.locator('#who')).toBeHidden();
+  await more.press('Enter');
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+  await page.getByRole('radiogroup', { name: 'Sentinel use' }).getByRole('radio', { name: /^Setup\s*\d/ }).click();
+  await more.click();
+  await expect(page.locator('#who')).toBeHidden();
+  await expect(more).toContainText('Setup, Everyone, all times'); // folded filters still say what is on
+});

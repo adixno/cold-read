@@ -84,7 +84,7 @@ export default function BeforeMatch() {
     });
   }, [!!data]); // once, when the data first arrives: the entrance is a one-time showcase
 
-  // on a phone the map sits below the list: bring it into view so the tap visibly does something
+  // on a phone the map sits above the list: bring it back into view so the tap visibly does something
   const pickSpot = (id: string) => {
     set({ spot: id });
     if (matchMedia('(max-width: 699px)').matches) requestAnimationFrame(() => document.querySelector('.board-map .mapcanvas')?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' }));
@@ -102,6 +102,7 @@ export default function BeforeMatch() {
   return (
     <Board
       belowWide
+      columnFirst
       map={
         <>
           <div className="maphead">
@@ -156,7 +157,7 @@ export default function BeforeMatch() {
 /** Still shapes of the board while the scouting file loads (no shimmer). */
 function BeforeSkeleton({ title }: { title: string }) {
   return (
-    <div className="board skeleton" role="status" aria-label="Loading the scouting data">
+    <div className="board col-first skeleton" role="status" aria-label="Loading the scouting data">
       <section className="board-map"><div className="mapcanvas" /></section>
       <section className="board-col">{Array.from({ length: 8 }, (_, i) => <div key={i} className="sk-row" />)}</section>
       <header className="board-head"><h1 className="cond board-title">{title}</h1></header>
