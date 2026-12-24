@@ -66,15 +66,16 @@ const ABIL = [
 const POP = { Cypher: 1, Killjoy: 1.1, Chamber: 0.5, Sova: 1.2, Fade: 0.8, Omen: 1.2, Brimstone: 0.6, Phoenix: 0.5, Breach: 0.6, Viper: 0.7, Jett: 1.1 };
 
 const OPPS = [
-  {
-    id: 'alpha', name: 'Demo Team Alpha', tag: 'DTA', color: '#c0392b', shape: 'shield',
-    roster: [['Nova', 'Cypher'], ['Quill', 'Killjoy'], ['Rook', 'Sova'], ['Sable', 'Omen'], ['Tarn', 'Viper']],
-    gamesOnMap: { haven: 14, bind: 2, ascent: 1 },
-  },
+  // first = what Before opens on: Bravo, because its Haven sentinel spots include Their habit labels
   {
     id: 'bravo', name: 'Demo Team Bravo', tag: 'DTB', color: '#2a6fdb', shape: 'hex',
     roster: [['Ember', 'Cypher'], ['Flint', 'Chamber'], ['Gale', 'Fade'], ['Haze', 'Brimstone'], ['Iris', 'Breach']],
     gamesOnMap: { haven: 9, bind: 4, ascent: 2 },
+  },
+  {
+    id: 'alpha', name: 'Demo Team Alpha', tag: 'DTA', color: '#c0392b', shape: 'shield',
+    roster: [['Nova', 'Cypher'], ['Quill', 'Killjoy'], ['Rook', 'Sova'], ['Sable', 'Omen'], ['Tarn', 'Viper']],
+    gamesOnMap: { haven: 14, bind: 2, ascent: 1 },
   },
   {
     id: 'charlie', name: 'Demo Team Charlie', tag: 'DTC', color: '#5b7f1a', shape: 'diamond',

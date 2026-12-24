@@ -8,18 +8,6 @@
  },
  "opponents": [
   {
-   "id": "alpha",
-   "name": "Demo Team Alpha",
-   "tag": "DTA",
-   "color": "#c0392b",
-   "shape": "shield",
-   "gamesOnMap": {
-    "haven": 14,
-    "bind": 2,
-    "ascent": 1
-   }
-  },
-  {
    "id": "bravo",
    "name": "Demo Team Bravo",
    "tag": "DTB",
@@ -29,6 +17,18 @@
     "haven": 9,
     "bind": 4,
     "ascent": 2
+   }
+  },
+  {
+   "id": "alpha",
+   "name": "Demo Team Alpha",
+   "tag": "DTA",
+   "color": "#c0392b",
+   "shape": "shield",
+   "gamesOnMap": {
+    "haven": 14,
+    "bind": 2,
+    "ascent": 1
    }
   },
   {

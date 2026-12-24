@@ -19,7 +19,8 @@ test('demo walkthrough', async ({ page }) => {
 
   // Before match (Tactical board, design doc §7.2)
   await page.getByRole('link', { name: 'Scout an opponent' }).click();
-  await expect(page.getByRole('heading', { name: /^How Demo Team Alpha plays/, level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^How Demo Team Bravo plays/, level: 1 })).toBeVisible();
+  await expect(page.locator('.board-map .sm.habit').first()).toBeVisible(); // the first view must show what the product is for
   await page.locator('.spotlist .row').first().click();
   await expect(page.locator('.spotlist .row').first()).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('Why this label:')).toBeVisible();
@@ -32,6 +33,8 @@ test('demo walkthrough', async ({ page }) => {
   await expect(page.getByRole('dialog')).toBeHidden();
 
   // topbar selectors drive the page
+  await page.getByLabel('Opponent (top bar)').selectOption('alpha');
+  await expect(page.getByRole('heading', { name: 'How Demo Team Alpha plays Haven', level: 1 })).toBeVisible();
   await page.getByLabel('Opponent (top bar)').selectOption('bravo');
   await expect(page).toHaveURL(/opp=bravo/);
   await expect(page.getByRole('heading', { name: 'How Demo Team Bravo plays Haven', level: 1 })).toBeVisible();

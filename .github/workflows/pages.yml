@@ -15,8 +15,8 @@ jobs:
       - run: npm ci
       - run: npm run build
         env: { BASE_PATH: '/${{ github.event.repository.name }}/' }
-      # Pages has no rewrites: serving the app as 404.html makes links like /cold-read/after open the right page
-      - run: cp dist/index.html dist/404.html
+      # Pages has no rewrites: one copy per route answers /cold-read/after with a 200, and 404.html catches the rest
+      - run: for p in before after report methodology track-record demo 404; do cp dist/index.html "dist/$p.html"; done
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
       - id: deploy
